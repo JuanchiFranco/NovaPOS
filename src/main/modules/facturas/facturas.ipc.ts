@@ -47,19 +47,24 @@ export function registerFacturasIpc(service: FacturasService, configuracionServi
     try {
       const config = await configuracionService.get()
       win = await createFacturaPrintWindow(id, { visible: true })
-      await new Promise<void>((resolve, reject) => {
+      return await new Promise<boolean>((resolve, reject) => {
         // Si hay una impresora predeterminada configurada, se imprime directo sin mostrar el diálogo del sistema.
         win!.webContents.print(
           config.impresoraPredeterminada
             ? { silent: true, printBackground: true, deviceName: config.impresoraPredeterminada }
             : { silent: false, printBackground: true },
-          (success, errorType) => {
-            if (success) resolve()
-            else reject(new AppError(errorType || 'No se pudo imprimir la factura.'))
+          (success, motivo) => {
+            // Cerrar el diálogo sin imprimir no es un error.
+            if (success) resolve(true)
+            else if (/cancel/i.test(motivo)) resolve(false)
+            else reject(new Error(motivo))
           }
         )
       })
-      return true
+    } catch (error) {
+      // Electron describe los fallos de impresión en inglés; el detalle queda en el log.
+      logger.error('Error imprimiendo factura', error)
+      throw new AppError('No se pudo imprimir la factura. Revisa la impresora en Configuración.')
     } finally {
       win?.destroy()
     }

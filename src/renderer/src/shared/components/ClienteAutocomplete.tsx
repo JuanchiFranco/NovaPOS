@@ -46,17 +46,19 @@ export function ClienteAutocomplete({
 
   if (clienteId) {
     return (
-      <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/60">
-        <div className="flex items-center gap-2 text-sm">
-          <User className="h-4 w-4 text-slate-400" />
-          <span className="font-medium text-slate-700 dark:text-slate-200">{clienteNombre}</span>
+      <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-3 pr-2 dark:border-slate-700 dark:bg-slate-800/60">
+        <div className="flex min-w-0 items-center gap-2 text-sm">
+          <User className="h-4 w-4 shrink-0 text-slate-400" />
+          <span className="truncate font-medium text-slate-700 dark:text-slate-200" title={clienteNombre ?? undefined}>
+            {clienteNombre}
+          </span>
         </div>
         <button
           type="button"
           aria-label="Quitar cliente"
           title="Quitar cliente"
           onClick={() => onChange(null, null)}
-          className="rounded p-1 text-slate-500 hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 dark:text-slate-400 dark:hover:bg-slate-700"
+          className="shrink-0 rounded p-1 text-slate-500 hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 dark:text-slate-400 dark:hover:bg-slate-700"
         >
           <X className="h-4 w-4" />
         </button>
@@ -82,7 +84,7 @@ export function ClienteAutocomplete({
       />
       {open && search && (
         <div
-          className="absolute z-10 mt-1 w-full overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900"
+          className="absolute z-10 mt-1 w-64 min-w-full overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900"
           // Evita que el input pierda el foco (onBlur) al hacer mousedown sobre un ítem;
           // sin esto, el blur puede cerrar el dropdown antes de que el click llegue a disparar.
           onMouseDown={(e) => e.preventDefault()}

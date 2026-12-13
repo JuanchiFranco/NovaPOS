@@ -31,6 +31,7 @@ export function useAnularVenta() {
       queryClient.invalidateQueries({ queryKey: ['productos'] })
       queryClient.invalidateQueries({ queryKey: ['inventario'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      queryClient.invalidateQueries({ queryKey: ['reportes'] })
       toast.success('Venta anulada y stock devuelto')
     },
     onError: (error: Error) => toast.error(error.message)
