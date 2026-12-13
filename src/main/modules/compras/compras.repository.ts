@@ -34,7 +34,8 @@ export class ComprasRepository {
       this.prisma.facturaCompra.findMany({
         where,
         include: facturaCompraInclude,
-        orderBy: { fecha: 'desc' },
+        // Las compras del mismo día tienen la misma fecha: la última registrada va primero.
+        orderBy: [{ fecha: 'desc' }, { id: 'desc' }],
         skip: (page - 1) * pageSize,
         take: pageSize
       }),

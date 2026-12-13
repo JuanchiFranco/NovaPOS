@@ -18,6 +18,7 @@ export function useCreateCompra() {
     mutationFn: (input: FacturaCompraCreateInput) => window.api.compras.create(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['compras'] })
+      queryClient.invalidateQueries({ queryKey: ['reportes', 'compras'] })
       toast.success('Compra registrada')
     },
     onError: (error: Error) => toast.error(error.message)
@@ -30,6 +31,7 @@ export function useRemoveCompra() {
     mutationFn: (id: number) => window.api.compras.remove(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['compras'] })
+      queryClient.invalidateQueries({ queryKey: ['reportes', 'compras'] })
       toast.success('Compra eliminada')
     },
     onError: (error: Error) => toast.error(error.message)

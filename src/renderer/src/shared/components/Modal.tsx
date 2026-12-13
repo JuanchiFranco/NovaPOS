@@ -1,4 +1,4 @@
-import { Fragment, ReactNode, useEffect } from 'react'
+import { Fragment, ReactNode, useEffect, useId } from 'react'
 import { X } from 'lucide-react'
 import { createPortal } from 'react-dom'
 
@@ -18,6 +18,7 @@ const sizeClasses: Record<NonNullable<ModalProps['size']>, string> = {
 }
 
 export function Modal({ open, title, onClose, children, size = 'md' }: ModalProps): JSX.Element | null {
+  const tituloId = useId()
   useEffect(() => {
     if (!open) return
     const onKeyDown = (e: KeyboardEvent): void => {
@@ -37,12 +38,13 @@ export function Modal({ open, title, onClose, children, size = 'md' }: ModalProp
           className={`w-full ${sizeClasses[size]} animate-slide-up card max-h-[90vh] overflow-y-auto p-6`}
           role="dialog"
           aria-modal="true"
+          aria-labelledby={tituloId}
         >
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{title}</h2>
+            <h2 id={tituloId} className="text-lg font-semibold text-slate-900 dark:text-slate-100">{title}</h2>
             <button
               onClick={onClose}
-              className="rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
+              className="rounded-md p-1 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
               aria-label="Cerrar"
             >
               <X className="h-5 w-5" />

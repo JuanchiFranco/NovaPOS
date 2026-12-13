@@ -4,8 +4,8 @@ export const metodoPagoCompraEnum = z.enum(['EFECTIVO', 'TARJETA', 'TRANSFERENCI
 
 export const itemCompraSchema = z.object({
   descripcion: z.string().trim().min(1, 'Obligatorio').max(200),
-  cantidad: z.coerce.number().int().positive('La cantidad debe ser mayor a 0'),
-  valorUnitario: z.coerce.number().min(0)
+  cantidad: z.coerce.number().int('La cantidad debe ser un número entero').positive('La cantidad debe ser mayor a 0'),
+  valorUnitario: z.coerce.number().min(0, 'El valor no puede ser negativo')
 })
 
 export const facturaCompraSchema = z.object({
