@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from '@prisma/client'
+import { rangoFechas } from '@shared/fechas'
 import type { MovimientoInventarioListParams } from '@shared/types/requests'
 import { ConflictError, NotFoundError } from '../../shared/errors'
 
@@ -25,14 +26,7 @@ export class InventarioRepository {
     const where: Prisma.MovimientoInventarioWhereInput = {
       ...(params.productoId ? { productoId: params.productoId } : {}),
       ...(params.tipo ? { tipo: params.tipo } : {}),
-      ...(params.desde || params.hasta
-        ? {
-            createdAt: {
-              ...(params.desde ? { gte: new Date(params.desde) } : {}),
-              ...(params.hasta ? { lte: new Date(params.hasta) } : {})
-            }
-          }
-        : {})
+      ...(params.desde || params.hasta ? { createdAt: rangoFechas(params.desde, params.hasta) } : {})
     }
 
     const [data, total] = await this.prisma.$transaction([

@@ -1,6 +1,7 @@
 import { useFieldArray, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Plus, Trash2 } from 'lucide-react'
+import { claveDiaLocal } from '@shared/fechas'
 import { facturaCompraSchema, type FacturaCompraFormValues } from '@shared/schemas/facturaCompra.schema'
 import { Input } from '../../../shared/components/Input'
 import { TextArea } from '../../../shared/components/TextArea'
@@ -28,7 +29,7 @@ export function CompraForm({ loading, onSubmit, onCancel }: CompraFormProps): JS
     defaultValues: {
       proveedorNombre: '',
       numeroFactura: '',
-      fecha: new Date().toISOString().slice(0, 10),
+      fecha: claveDiaLocal(new Date()),
       notas: '',
       items: [emptyItem]
     }

@@ -1,14 +1,9 @@
 import type { Prisma, PrismaClient } from '@prisma/client'
+import { rangoFechas } from '@shared/fechas'
 import type { AuditoriaListParams } from '@shared/types/requests'
 
 const auditoriaInclude = { usuario: true } satisfies Prisma.AuditoriaInclude
 export type AuditoriaConUsuario = Prisma.AuditoriaGetPayload<{ include: typeof auditoriaInclude }>
-
-function endOfDay(dateStr: string): Date {
-  const date = new Date(dateStr)
-  date.setHours(23, 59, 59, 999)
-  return date
-}
 
 export class AuditoriaRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -21,14 +16,7 @@ export class AuditoriaRepository {
       ...(params.entidad ? { entidad: params.entidad } : {}),
       ...(params.accion ? { accion: params.accion } : {}),
       ...(params.usuarioId ? { usuarioId: params.usuarioId } : {}),
-      ...(params.desde || params.hasta
-        ? {
-            createdAt: {
-              ...(params.desde ? { gte: new Date(params.desde) } : {}),
-              ...(params.hasta ? { lte: endOfDay(params.hasta) } : {})
-            }
-          }
-        : {})
+      ...(params.desde || params.hasta ? { createdAt: rangoFechas(params.desde, params.hasta) } : {})
     }
 
     const [data, total] = await this.prisma.$transaction([

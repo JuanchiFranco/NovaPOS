@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { UsuarioDTO } from '@shared/types/dto'
+import { useCartStore } from './cart.store'
 
 interface SessionState {
   usuario: UsuarioDTO | null
@@ -31,6 +32,7 @@ export const useSessionStore = create<SessionState>((set) => ({
   },
   logout: async () => {
     await window.api.auth.logout()
+    useCartStore.getState().clear()
     set({ usuario: null })
   }
 }))

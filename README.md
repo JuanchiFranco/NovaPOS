@@ -33,6 +33,7 @@ pnpm build:linux   # genera AppImage para Linux
 ```bash
 pnpm prisma:studio   # explorador visual de la base de datos
 pnpm prisma:migrate  # crear una nueva migración si modificas prisma/schema.prisma
+pnpm test            # pruebas de fechas, reportes y copias de seguridad
 pnpm typecheck       # verificación de tipos de todo el proyecto
 pnpm lint            # ESLint
 ```
@@ -81,7 +82,7 @@ Cada módulo de negocio sigue **Repository Pattern + Service Layer**: el reposit
 
 ## Roles y permisos
 
-El Administrador crea roles a medida desde **Configuración → Roles** marcando qué puede hacer cada uno (registrar ventas, anular, cambiar precios, ver reportes, gestionar usuarios, etc. — ver `src/shared/constants/permisos.ts`) y los asigna al crear usuarios en **Configuración → Usuarios**. Los permisos se validan en el proceso main en cada operación (`src/main/shared/ipc-handler.ts`), no solo en la interfaz. El rol *Administrador* es del sistema: tiene todos los permisos y no se puede editar ni eliminar. Quien gestione usuarios sin ser Administrador no puede asignar el rol Administrador ni un rol con más permisos de los que él tiene. Los cambios de un rol aplican la próxima vez que sus usuarios inicien sesión.
+El Administrador crea roles a medida desde **Configuración → Roles** marcando qué puede hacer cada uno (registrar ventas, aplicar descuentos, anular, cambiar precios, ver reportes, gestionar usuarios, etc. — ver `src/shared/constants/permisos.ts`) y los asigna al crear usuarios en **Configuración → Usuarios**. Los permisos se validan en el proceso main en cada operación (`src/main/shared/ipc-handler.ts`), no solo en la interfaz. Aplicar descuentos y crear productos (o cambiar sus precios y stock) requieren permisos propios que el rol *Vendedor* no trae. El rol *Administrador* es del sistema: tiene todos los permisos y no se puede editar ni eliminar. Quien gestione usuarios sin ser Administrador no puede asignar el rol Administrador ni un rol con más permisos de los que él tiene. Los cambios de un rol aplican la próxima vez que sus usuarios inicien sesión.
 
 ### Pendiente / mejoras futuras
 

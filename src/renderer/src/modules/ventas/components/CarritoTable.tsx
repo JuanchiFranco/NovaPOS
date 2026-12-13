@@ -2,9 +2,11 @@ import { Minus, Plus, Trash2 } from 'lucide-react'
 import { useCartStore } from '../../../shared/store/cart.store'
 import { formatCurrency } from '../../../shared/lib/format'
 import { EmptyState } from '../../../shared/components/EmptyState'
+import { usePermiso } from '../../../shared/hooks/usePermiso'
 
 export function CarritoTable(): JSX.Element {
   const { items, incrementar, decrementar, setDescuento, removeItem } = useCartStore()
+  const puedeDescontar = usePermiso('ventas.descuento')
 
   if (items.length === 0) {
     return <EmptyState title="El carrito está vacío" description="Busca productos arriba para agregarlos a la venta." />
@@ -18,7 +20,7 @@ export function CarritoTable(): JSX.Element {
             <th className="px-3 py-2 font-medium">Producto</th>
             <th className="px-3 py-2 font-medium">Precio</th>
             <th className="px-3 py-2 font-medium">Cantidad</th>
-            <th className="px-3 py-2 font-medium">Descuento</th>
+            {puedeDescontar && <th className="px-3 py-2 font-medium">Descuento</th>}
             <th className="px-3 py-2 text-right font-medium">Subtotal</th>
             <th className="px-3 py-2" />
           </tr>
@@ -51,15 +53,17 @@ export function CarritoTable(): JSX.Element {
                     </button>
                   </div>
                 </td>
-                <td className="px-3 py-2">
-                  <input
-                    type="number"
-                    min={0}
-                    value={item.descuento}
-                    onChange={(e) => setDescuento(item.productoId, Number(e.target.value))}
-                    className="w-20 rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
-                  />
-                </td>
+                {puedeDescontar && (
+                  <td className="px-3 py-2">
+                    <input
+                      type="number"
+                      min={0}
+                      value={item.descuento}
+                      onChange={(e) => setDescuento(item.productoId, Number(e.target.value))}
+                      className="w-20 rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+                    />
+                  </td>
+                )}
                 <td className="px-3 py-2 text-right font-medium">{formatCurrency(subtotal)}</td>
                 <td className="px-3 py-2 text-right">
                   <button

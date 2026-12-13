@@ -1,4 +1,5 @@
 import type { PrismaClient } from '@prisma/client'
+import { claveDiaLocal } from '@shared/fechas'
 
 function startOfDay(date: Date): Date {
   const d = new Date(date)
@@ -43,6 +44,7 @@ export class DashboardRepository {
   async productosMasVendidos(limit: number) {
     const grouped = await this.prisma.detalleVenta.groupBy({
       by: ['productoId'],
+      where: { venta: { estado: 'COMPLETADA' } },
       _sum: { cantidad: true },
       orderBy: { _sum: { cantidad: 'desc' } },
       take: limit
@@ -94,16 +96,19 @@ export class DashboardRepository {
     })
   }
 
-  async ventasPorDia(dias: number) {
+  async ventasPorDia(dias: number): Promise<{ fecha: string; total: number }[]> {
     const desde = startOfDay(new Date(Date.now() - dias * 24 * 60 * 60 * 1000))
-    // Prisma guarda los DateTime de SQLite como enteros (ms desde epoch), no como texto ISO;
-    // hay que comparar contra ese mismo formato y usar el modificador 'unixepoch' para parsear.
-    return this.prisma.$queryRaw<
-      { fecha: string; total: number }[]
-    >`SELECT date(createdAt / 1000, 'unixepoch') as fecha, SUM(total) as total
-      FROM ventas
-      WHERE createdAt >= ${desde.getTime()} AND estado = 'COMPLETADA'
-      GROUP BY date(createdAt / 1000, 'unixepoch')
-      ORDER BY fecha ASC`
+    const ventas = await this.prisma.venta.findMany({
+      where: { createdAt: { gte: desde }, estado: 'COMPLETADA' },
+      select: { createdAt: true, total: true },
+      orderBy: { createdAt: 'asc' }
+    })
+    // Se agrupa aquí y no en SQL para usar la misma hora local que el resto de la app.
+    const porDia = new Map<string, number>()
+    for (const venta of ventas) {
+      const fecha = claveDiaLocal(venta.createdAt)
+      porDia.set(fecha, (porDia.get(fecha) ?? 0) + venta.total)
+    }
+    return Array.from(porDia, ([fecha, total]) => ({ fecha, total }))
   }
 }

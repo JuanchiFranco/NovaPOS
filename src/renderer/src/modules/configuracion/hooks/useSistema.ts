@@ -25,7 +25,9 @@ export function useRestaurarBackup() {
   return useMutation({
     mutationFn: (fileName: string) => window.api.sistema.restoreBackup(fileName),
     onSuccess: () => {
-      toast.success('Backup restaurado. Reinicia la aplicación para ver los cambios.')
+      toast.success('Backup restaurado. Vuelve a iniciar sesión.')
+      // Recargar descarta los datos en pantalla, que son de la base anterior.
+      setTimeout(() => window.location.reload(), 1500)
     },
     onError: (error: Error) => toast.error(error.message)
   })

@@ -126,7 +126,7 @@ export function SistemaTab(): JSX.Element {
       <ConfirmDialog
         open={Boolean(aRestaurar)}
         title="Restaurar backup"
-        message={`Esto reemplazará la base de datos actual con el respaldo "${aRestaurar?.fileName}". Se creará un backup del estado actual antes de restaurar. Deberás reiniciar la aplicación después.`}
+        message={`Esto reemplazará la base de datos actual con el respaldo "${aRestaurar?.fileName}". Se creará un backup del estado actual antes de restaurar. Tendrás que iniciar sesión de nuevo.`}
         danger
         confirmLabel="Restaurar"
         loading={restaurarBackup.isPending}

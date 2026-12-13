@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from '@prisma/client'
+import { rangoFechas } from '@shared/fechas'
 import type { FacturaListParams } from '@shared/types/requests'
 
 const facturaInclude = {
@@ -21,14 +22,7 @@ export class FacturasRepository {
       ...(params.productoNombre
         ? { detalle: { some: { productoNombre: { contains: params.productoNombre } } } }
         : {}),
-      ...(params.desde || params.hasta
-        ? {
-            fechaEmision: {
-              ...(params.desde ? { gte: new Date(params.desde) } : {}),
-              ...(params.hasta ? { lte: new Date(params.hasta) } : {})
-            }
-          }
-        : {})
+      ...(params.desde || params.hasta ? { fechaEmision: rangoFechas(params.desde, params.hasta) } : {})
     }
 
     const [data, total] = await this.prisma.$transaction([

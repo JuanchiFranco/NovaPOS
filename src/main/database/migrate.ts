@@ -1,7 +1,8 @@
 import Database from 'better-sqlite3'
 import { existsSync, mkdirSync, readFileSync } from 'fs'
-import { dirname } from 'path'
-import { getDatabaseFilePath, getInitSqlPath } from './paths'
+import { dirname, join } from 'path'
+import { claveDiaLocal, parseFecha } from '@shared/fechas'
+import { getBackupsDir, getDatabaseFilePath, getInitSqlPath } from './paths'
 
 /**
  * Garantiza que el esquema exista antes de que Prisma Client se conecte.
@@ -27,11 +28,34 @@ export function ensureDatabaseSchema(): string {
     // columnas al preparar el statement, sin importar si el WHERE lo vuelve un no-op).
     addMissingColumns(db)
     db.exec(sql)
+    corregirFechasDeCompras(db)
   } finally {
     db.close()
   }
 
   return dbPath
+}
+
+/**
+ * Hasta la versión 1.2.0 la fecha elegida en una compra se guardaba como medianoche UTC, que en
+ * América cae el día anterior. Esas filas se reconocen porque son medianoche UTC exacta; se mueven
+ * a la medianoche local del día elegido, guardando antes una copia de la base. Es idempotente.
+ */
+function corregirFechasDeCompras(db: Database.Database): void {
+  const filas = db
+    .prepare("SELECT id, fecha FROM facturas_compra WHERE typeof(fecha) = 'integer' AND fecha % 86400000 = 0")
+    .all() as { id: number; fecha: number }[]
+  const cambios = filas
+    .map(({ id, fecha }) => ({ id, antes: fecha, despues: parseFecha(new Date(fecha).toISOString().slice(0, 10)).getTime() }))
+    .filter((c) => c.antes !== c.despues)
+  if (cambios.length === 0) return
+
+  const backupsDir = getBackupsDir()
+  mkdirSync(backupsDir, { recursive: true })
+  db.prepare('VACUUM INTO ?').run(join(backupsDir, `antes-de-corregir-fechas-${claveDiaLocal(new Date())}-${Date.now()}.db`))
+
+  const actualizar = db.prepare('UPDATE facturas_compra SET fecha = ? WHERE id = ?')
+  db.transaction(() => cambios.forEach((c) => actualizar.run(c.despues, c.id)))()
 }
 
 /**

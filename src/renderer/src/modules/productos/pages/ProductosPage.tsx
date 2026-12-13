@@ -32,6 +32,7 @@ export default function ProductosPage(): JSX.Element {
   const debouncedSearch = useDebounce(search, 300)
 
   const puedeEditar = usePermiso('productos.editar')
+  const puedeCrear = usePermiso('productos.precios')
   const puedeEliminar = usePermiso('productos.eliminar')
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<ProductoDTO | null>(null)
@@ -123,7 +124,7 @@ export default function ProductosPage(): JSX.Element {
       <PageHeader
         title="Productos"
         description="Controla tu catálogo, precios e inventario."
-        actions={puedeEditar ? (
+        actions={puedeCrear ? (
           <Button onClick={openCreate}>
             <Plus className="h-4 w-4" /> Nuevo producto
           </Button>

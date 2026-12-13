@@ -38,6 +38,7 @@ export default function FacturasPage(): JSX.Element {
   const [toAnular, setToAnular] = useState<FacturaDTO | null>(null)
   const anularVentaMutation = useAnularVenta()
   const puedeAnular = usePermiso('ventas.anular')
+  const puedeDescontar = usePermiso('ventas.descuento')
 
   const params = useMemo(
     () => ({
@@ -81,7 +82,7 @@ export default function FacturasPage(): JSX.Element {
             precioMayorista: producto.precioMayorista,
             precioUnitario: producto.precioVenta,
             cantidad: Math.min(d.cantidad, producto.stock),
-            descuento: d.descuento,
+            descuento: puedeDescontar ? d.descuento : 0,
             stockDisponible: producto.stock
           }
         })
@@ -93,6 +94,10 @@ export default function FacturasPage(): JSX.Element {
       }
       if (items.length < venta.detalle.length) {
         toast('Algunos productos ya no están disponibles y fueron omitidos', { icon: '⚠️' })
+      }
+
+      if (!puedeDescontar && venta.descuento > 0) {
+        toast('No se copiaron los descuentos: no tienes permiso para aplicarlos', { icon: '⚠️' })
       }
 
       cargarCarrito(venta.clienteId, venta.clienteNombre, items)

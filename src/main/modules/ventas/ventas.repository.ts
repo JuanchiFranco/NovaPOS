@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from '@prisma/client'
+import { rangoFechas } from '@shared/fechas'
 import type { MetodoPago } from '@shared/types/dto'
 import { ConflictError, NotFoundError } from '../../shared/errors'
 import { registrarAuditoria } from '../auditoria/audit-logger'
@@ -43,14 +44,7 @@ export class VentasRepository {
     const pageSize = params.pageSize ?? 20
     const where: Prisma.VentaWhereInput = {
       ...(params.clienteId ? { clienteId: params.clienteId } : {}),
-      ...(params.desde || params.hasta
-        ? {
-            createdAt: {
-              ...(params.desde ? { gte: new Date(params.desde) } : {}),
-              ...(params.hasta ? { lte: new Date(params.hasta) } : {})
-            }
-          }
-        : {})
+      ...(params.desde || params.hasta ? { createdAt: rangoFechas(params.desde, params.hasta) } : {})
     }
 
     const [data, total] = await this.prisma.$transaction([

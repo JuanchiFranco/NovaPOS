@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from '@prisma/client'
+import { parseFecha, rangoFechas } from '@shared/fechas'
 import type { FacturaCompraListParams } from '@shared/types/requests'
 import { registrarAuditoria } from '../auditoria/audit-logger'
 
@@ -26,14 +27,7 @@ export class ComprasRepository {
     const pageSize = params.pageSize ?? 20
     const where: Prisma.FacturaCompraWhereInput = {
       ...(params.proveedorNombre ? { proveedorNombre: { contains: params.proveedorNombre } } : {}),
-      ...(params.desde || params.hasta
-        ? {
-            fecha: {
-              ...(params.desde ? { gte: new Date(params.desde) } : {}),
-              ...(params.hasta ? { lte: new Date(params.hasta) } : {})
-            }
-          }
-        : {})
+      ...(params.desde || params.hasta ? { fecha: rangoFechas(params.desde, params.hasta) } : {})
     }
 
     const [data, total] = await this.prisma.$transaction([
@@ -59,7 +53,7 @@ export class ComprasRepository {
       data: {
         proveedorNombre: input.proveedorNombre,
         numeroFactura: input.numeroFactura,
-        fecha: input.fecha ? new Date(input.fecha) : undefined,
+        fecha: input.fecha ? parseFecha(input.fecha) : undefined,
         metodoPago: input.metodoPago,
         total: input.total,
         notas: input.notas,

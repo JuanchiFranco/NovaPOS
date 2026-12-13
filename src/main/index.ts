@@ -53,9 +53,10 @@ app.whenReady().then(async () => {
 
     // Backup de seguridad al iniciar (además del automático periódico).
     try {
-      createBackup()
-    } catch {
-      // La primera vez que se abre la app aún no hay base de datos que respaldar.
+      await createBackup()
+    } catch (error) {
+      // Un respaldo fallido no debe impedir que la app abra.
+      logger.error('Falló el backup de inicio', error)
     }
     startAutoBackup()
 

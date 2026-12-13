@@ -3,6 +3,7 @@ import { CreditCard, Wallet, Banknote, Shuffle } from 'lucide-react'
 import { Button } from '../../../shared/components/Button'
 import { Input } from '../../../shared/components/Input'
 import { formatCurrency } from '../../../shared/lib/format'
+import { usePermiso } from '../../../shared/hooks/usePermiso'
 import type { TotalesVenta } from '../utils/calcularTotales'
 
 interface PagoPanelProps {
@@ -41,15 +42,19 @@ export function PagoPanel({
   loading,
   disabled
 }: PagoPanelProps): JSX.Element {
+  const puedeDescontar = usePermiso('ventas.descuento')
+
   return (
     <div className="space-y-4">
-      <Input
-        label="Descuento global"
-        type="number"
-        min={0}
-        value={descuentoGlobal}
-        onChange={(e) => onDescuentoGlobalChange(Number(e.target.value))}
-      />
+      {puedeDescontar && (
+        <Input
+          label="Descuento global"
+          type="number"
+          min={0}
+          value={descuentoGlobal}
+          onChange={(e) => onDescuentoGlobalChange(Number(e.target.value))}
+        />
+      )}
 
       <div className="space-y-1.5 rounded-lg bg-slate-50 p-4 text-sm dark:bg-slate-800/60">
         <div className="flex justify-between text-slate-500">

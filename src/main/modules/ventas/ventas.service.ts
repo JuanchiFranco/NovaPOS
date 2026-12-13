@@ -2,7 +2,8 @@ import type { EstadoVenta, MetodoPago, PaginatedResult, VentaDTO } from '@shared
 import type { VentaCreateInput, VentaListParams } from '@shared/types/requests'
 import { ventaSchema } from '@shared/schemas/venta.schema'
 import { NotFoundError, ValidationError } from '../../shared/errors'
-import { getSessionUserId } from '../auth/session'
+import { tienePermiso } from '@shared/constants/permisos'
+import { getSessionUser, getSessionUserId } from '../auth/session'
 import type { VentasRepository, VentaConDetalle } from './ventas.repository'
 
 function toDTO(venta: VentaConDetalle): VentaDTO {
@@ -67,6 +68,11 @@ export class VentasService {
 
   async create(input: VentaCreateInput): Promise<VentaDTO> {
     const parsed = ventaSchema.parse(input)
+
+    const tieneDescuento = parsed.descuentoGlobal > 0 || parsed.items.some((i) => i.descuento > 0)
+    if (tieneDescuento && !tienePermiso(getSessionUser()?.permisos, 'ventas.descuento')) {
+      throw new ValidationError('No tienes permiso para aplicar descuentos.')
+    }
 
     const productoIds = [...new Set(parsed.items.map((i) => i.productoId))]
     const productos = await this.repo.findProductosByIds(productoIds)

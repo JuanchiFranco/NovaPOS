@@ -1,9 +1,10 @@
 import type { Prisma, PrismaClient } from '@prisma/client'
 import type { ReporteComprasParams, ReporteVentasParams } from '@shared/types/requests'
-import { endOfDay } from './reportes.helpers'
+import { rangoFechas } from '@shared/fechas'
 
 const detalleVentaInclude = {
-  venta: { include: { cliente: true } },
+  // Se necesitan todas las líneas de la venta (no solo las filtradas) para repartir el descuento global.
+  venta: { include: { cliente: true, detalle: { select: { subtotal: true } } } },
   producto: { include: { categoria: true } }
 } satisfies Prisma.DetalleVentaInclude
 
@@ -17,14 +18,7 @@ export class ReportesRepository {
       estado: 'COMPLETADA',
       ...(params.clienteId ? { clienteId: params.clienteId } : {}),
       ...(params.metodoPago ? { metodoPago: params.metodoPago } : {}),
-      ...(params.desde || params.hasta
-        ? {
-            createdAt: {
-              ...(params.desde ? { gte: new Date(params.desde) } : {}),
-              ...(params.hasta ? { lte: endOfDay(params.hasta) } : {})
-            }
-          }
-        : {})
+      ...(params.desde || params.hasta ? { createdAt: rangoFechas(params.desde, params.hasta) } : {})
     }
 
     return this.prisma.detalleVenta.findMany({
@@ -42,14 +36,7 @@ export class ReportesRepository {
     return this.prisma.facturaCompra.findMany({
       where: {
         ...(params.proveedorNombre ? { proveedorNombre: { contains: params.proveedorNombre } } : {}),
-        ...(params.desde || params.hasta
-          ? {
-              fecha: {
-                ...(params.desde ? { gte: new Date(params.desde) } : {}),
-                ...(params.hasta ? { lte: endOfDay(params.hasta) } : {})
-              }
-            }
-          : {})
+        ...(params.desde || params.hasta ? { fecha: rangoFechas(params.desde, params.hasta) } : {})
       },
       orderBy: { fecha: 'asc' }
     })

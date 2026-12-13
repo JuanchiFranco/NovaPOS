@@ -1,3 +1,4 @@
+import { claveDiaLocal, parseFecha } from '@shared/fechas'
 import type { MetodoPago, ReporteAgrupacion, ReporteComprasAgrupacion } from '@shared/types/dto'
 
 export const metodoPagoLabel: Record<MetodoPago, string> = {
@@ -28,7 +29,7 @@ export function isoWeekKeyLabel(date: Date): { key: string; label: string } {
 }
 
 export function diaKeyLabel(date: Date): { key: string; label: string } {
-  const key = date.toISOString().slice(0, 10)
+  const key = claveDiaLocal(date)
   return { key, label: capitalize(diaFormatter.format(date)) }
 }
 
@@ -47,16 +48,9 @@ export function esAgrupacionTemporal(agrupacion: ReporteAgrupacion | ReporteComp
   return agrupacion === 'dia' || agrupacion === 'semana' || agrupacion === 'mes' || agrupacion === 'anio'
 }
 
-/** Convierte una fecha (yyyy-mm-dd) al final del día para incluir todos los registros de esa fecha. */
-export function endOfDay(dateStr: string): Date {
-  const date = new Date(dateStr)
-  date.setHours(23, 59, 59, 999)
-  return date
-}
-
 /** Formatea una fecha (ISO o yyyy-mm-dd) para mostrarla en encabezados de reportes exportados. */
 export function formatDateEs(value: string | Date): string {
-  const date = typeof value === 'string' ? new Date(value) : value
+  const date = typeof value === 'string' ? parseFecha(value) : value
   return diaFormatter.format(date)
 }
 

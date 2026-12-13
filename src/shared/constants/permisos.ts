@@ -6,10 +6,11 @@
  */
 export const PERMISOS = [
   { clave: 'ventas.crear', grupo: 'Ventas y facturas', etiqueta: 'Registrar ventas' },
+  { clave: 'ventas.descuento', grupo: 'Ventas y facturas', etiqueta: 'Aplicar descuentos en las ventas', requiere: ['ventas.crear'] },
   { clave: 'ventas.anular', grupo: 'Ventas y facturas', etiqueta: 'Anular ventas' },
   { clave: 'facturas.ver', grupo: 'Ventas y facturas', etiqueta: 'Consultar, reimprimir y exportar facturas' },
-  { clave: 'productos.editar', grupo: 'Productos', etiqueta: 'Crear y editar productos' },
-  { clave: 'productos.precios', grupo: 'Productos', etiqueta: 'Cambiar precios y stock al editar un producto', requiere: ['productos.editar'] },
+  { clave: 'productos.editar', grupo: 'Productos', etiqueta: 'Editar datos de productos' },
+  { clave: 'productos.precios', grupo: 'Productos', etiqueta: 'Crear productos y cambiar precios y stock', requiere: ['productos.editar'] },
   { clave: 'productos.eliminar', grupo: 'Productos', etiqueta: 'Eliminar o desactivar productos' },
   { clave: 'clientes.editar', grupo: 'Clientes', etiqueta: 'Crear y editar clientes' },
   { clave: 'clientes.eliminar', grupo: 'Clientes', etiqueta: 'Eliminar clientes' },
