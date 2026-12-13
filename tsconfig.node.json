@@ -8,6 +8,7 @@
     "tests/**/*",
     "vitest.config.ts"
   ],
+  "exclude": ["tests/renderer/**/*"],
   "compilerOptions": {
     "composite": true,
     "types": ["electron-vite/node"],

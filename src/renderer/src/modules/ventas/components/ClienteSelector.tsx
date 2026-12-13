@@ -4,11 +4,14 @@ import { ClienteAutocomplete } from '../../../shared/components/ClienteAutocompl
 export function ClienteSelector(): JSX.Element {
   const { clienteId, clienteNombre, setCliente } = useCartStore()
   return (
-    <ClienteAutocomplete
-      clienteId={clienteId}
-      clienteNombre={clienteNombre}
-      onChange={setCliente}
-      placeholder="Buscar cliente (opcional para venta de mostrador)…"
-    />
+    <div className="min-w-[11rem] flex-1">
+      <p className="mb-1.5 text-sm font-medium text-slate-700 dark:text-slate-300">Cliente</p>
+      <ClienteAutocomplete
+        clienteId={clienteId}
+        clienteNombre={clienteNombre}
+        onChange={setCliente}
+        placeholder="Buscar (opcional)"
+      />
+    </div>
   )
 }

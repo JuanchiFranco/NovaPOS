@@ -18,8 +18,31 @@ export function ClienteAutocomplete({
 }: ClienteAutocompleteProps): JSX.Element {
   const [search, setSearch] = useState('')
   const [open, setOpen] = useState(false)
+  const [activo, setActivo] = useState(0)
   const debounced = useDebounce(search, 250)
   const { data } = useClientes({ search: debounced, page: 1, pageSize: 6 })
+  // Solo se puede elegir con el teclado cuando los resultados corresponden a lo escrito.
+  const opciones = debounced === search ? (data?.data ?? []) : []
+
+  const elegir = (id: number, nombre: string): void => {
+    onChange(id, nombre)
+    setSearch('')
+    setOpen(false)
+  }
+
+  const alPulsar = (e: React.KeyboardEvent<HTMLInputElement>): void => {
+    if (e.key === 'Escape') {
+      setOpen(false)
+    } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && opciones.length > 0) {
+      e.preventDefault()
+      setOpen(true)
+      const paso = e.key === 'ArrowDown' ? 1 : -1
+      setActivo((actual) => (actual + paso + opciones.length) % opciones.length)
+    } else if (e.key === 'Enter' && open && opciones[activo]) {
+      e.preventDefault()
+      elegir(opciones[activo].id, opciones[activo].nombre)
+    }
+  }
 
   if (clienteId) {
     return (
@@ -29,8 +52,11 @@ export function ClienteAutocomplete({
           <span className="font-medium text-slate-700 dark:text-slate-200">{clienteNombre}</span>
         </div>
         <button
+          type="button"
+          aria-label="Quitar cliente"
+          title="Quitar cliente"
           onClick={() => onChange(null, null)}
-          className="rounded p-1 text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700"
+          className="rounded p-1 text-slate-500 hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 dark:text-slate-400 dark:hover:bg-slate-700"
         >
           <X className="h-4 w-4" />
         </button>
@@ -43,10 +69,13 @@ export function ClienteAutocomplete({
       <input
         className="input-base"
         placeholder={placeholder}
+        aria-label="Buscar cliente"
+        onKeyDown={alPulsar}
         value={search}
         onChange={(e) => {
           setSearch(e.target.value)
           setOpen(true)
+          setActivo(0)
         }}
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
@@ -59,20 +88,18 @@ export function ClienteAutocomplete({
           onMouseDown={(e) => e.preventDefault()}
         >
           {(data?.data.length ?? 0) === 0 ? (
-            <p className="px-3 py-2 text-sm text-slate-400">Sin coincidencias</p>
+            <p className="px-3 py-2 text-sm text-slate-500 dark:text-slate-400">Sin coincidencias</p>
           ) : (
-            data?.data.map((c) => (
+            data?.data.map((c, i) => (
               <button
                 key={c.id}
-                className="block w-full px-3 py-2 text-left text-sm hover:bg-slate-50 dark:hover:bg-slate-800"
-                onClick={() => {
-                  onChange(c.id, c.nombre)
-                  setSearch('')
-                  setOpen(false)
-                }}
+                type="button"
+                className={`block w-full px-3 py-2 text-left text-sm ${i === activo ? 'bg-primary-50 dark:bg-primary-900/30' : ''}`}
+                onMouseMove={() => setActivo(i)}
+                onClick={() => elegir(c.id, c.nombre)}
               >
                 <span className="font-medium">{c.nombre}</span>
-                {c.telefono && <span className="ml-2 text-xs text-slate-400">{c.telefono}</span>}
+                {c.telefono && <span className="ml-2 text-xs text-slate-500 dark:text-slate-400">{c.telefono}</span>}
               </button>
             ))
           )}
