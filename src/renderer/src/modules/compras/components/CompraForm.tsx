@@ -1,4 +1,4 @@
-import { KeyboardEvent, useEffect, useRef } from 'react'
+import { KeyboardEvent, useEffect } from 'react'
 import { useFieldArray, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Plus, Trash2 } from 'lucide-react'
@@ -8,6 +8,8 @@ import { Input } from '../../../shared/components/Input'
 import { TextArea } from '../../../shared/components/TextArea'
 import { Select } from '../../../shared/components/Select'
 import { Button } from '../../../shared/components/Button'
+import { PieFormulario } from '../../../shared/components/PieFormulario'
+import { usePieFijo } from '../../../shared/hooks/usePieFijo'
 import { formatCurrency } from '../../../shared/lib/format'
 import { METODO_PAGO_COMPRA } from '../metodoPago'
 
@@ -59,19 +61,7 @@ export function CompraForm({
 
   useEffect(() => onDirtyChange(isDirty), [isDirty, onDirtyChange])
 
-  // Al decidir seguir editando, el cursor vuelve al campo donde estaba.
-  const ultimoCampo = useRef<HTMLElement | null>(null)
-  useEffect(() => {
-    if (!preguntaDescarte) ultimoCampo.current?.focus()
-  }, [preguntaDescarte])
-
-  // El navegador da por visible un campo tapado por el pie fijo: se desplaza el diálogo lo que falte.
-  const pie = useRef<HTMLDivElement>(null)
-  const destapar = (campo: HTMLElement): void => {
-    if (!pie.current) return
-    const oculto = campo.getBoundingClientRect().bottom + 8 - pie.current.getBoundingClientRect().top
-    if (oculto > 0) campo.closest('[role="dialog"]')?.scrollBy({ top: oculto })
-  }
+  const { pie, alEnfocar } = usePieFijo(preguntaDescarte)
 
   // Enter en un ítem pasa al siguiente. Sin esto enviaba el formulario y guardaba la factura a medias.
   const alPulsarEnItem = (index: number) => (e: KeyboardEvent<HTMLInputElement>) => {
@@ -92,13 +82,7 @@ export function CompraForm({
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <div
-        className="space-y-4"
-        onFocus={(e) => {
-          ultimoCampo.current = e.target as HTMLElement
-          destapar(e.target as HTMLElement)
-        }}
-      >
+      <div className="space-y-4" onFocus={alEnfocar}>
         <div className="grid grid-cols-2 gap-4">
           <Input
             autoFocus
@@ -200,39 +184,27 @@ export function CompraForm({
         <TextArea label="Notas" error={errors.notas?.message} {...register('notas')} />
       </div>
 
-      {/* Fijo al pie: con muchos ítems el total y los botones siguen a la vista. */}
-      <div ref={pie} className="sticky -bottom-6 -mx-6 -mb-6 mt-4 border-t border-slate-200 bg-white px-6 py-4 dark:border-slate-800 dark:bg-slate-900">
-        {preguntaDescarte ? (
-          <div key="pregunta" role="alert" className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
-              ¿Descartar lo que escribiste? La compra no se ha guardado.
-            </p>
-            <div className="flex gap-2">
-              <Button type="button" variant="secondary" autoFocus onClick={onSeguirEditando}>
-                Seguir editando
-              </Button>
-              <Button type="button" variant="danger" onClick={onDescartar}>
-                Descartar
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <div key="pie" className="flex items-center justify-between gap-3">
-            <p className="flex items-baseline gap-3 text-slate-900 dark:text-slate-100">
-              <span className="text-sm font-medium">Total</span>
-              <span className="text-xl font-semibold tabular-nums">{formatCurrency(total)}</span>
-            </p>
-            <div className="flex gap-2">
-              <Button type="button" variant="secondary" onClick={onCancel}>
-                Cancelar
-              </Button>
-              <Button type="submit" loading={loading}>
-                Guardar
-              </Button>
-            </div>
-          </div>
-        )}
-      </div>
+      {/* Con muchos ítems el total y los botones siguen a la vista. */}
+      <PieFormulario
+        ref={pie}
+        preguntaDescarte={preguntaDescarte}
+        pregunta="¿Descartar lo que escribiste? La compra no se ha guardado."
+        onSeguirEditando={onSeguirEditando}
+        onDescartar={onDescartar}
+      >
+        <p className="mr-auto flex items-baseline gap-3 text-slate-900 dark:text-slate-100">
+          <span className="text-sm font-medium">Total</span>
+          <span className="text-xl font-semibold tabular-nums">{formatCurrency(total)}</span>
+        </p>
+        <div className="flex gap-2">
+          <Button type="button" variant="secondary" onClick={onCancel}>
+            Cancelar
+          </Button>
+          <Button type="submit" loading={loading}>
+            Guardar
+          </Button>
+        </div>
+      </PieFormulario>
     </form>
   )
 }

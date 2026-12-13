@@ -14,6 +14,7 @@ import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import { ErrorState } from '../../../shared/components/ErrorState'
 import { formatCurrency, formatDate } from '../../../shared/lib/format'
 import { useDebounce } from '../../../shared/hooks/useDebounce'
+import { useDescarte } from '../../../shared/hooks/useDescarte'
 import { useCompras, useCreateCompra, useRemoveCompra } from '../hooks/useCompras'
 import { CompraForm } from '../components/CompraForm'
 import { CompraDetalleModal } from '../components/CompraDetalleModal'
@@ -37,8 +38,6 @@ export default function ComprasPage(): JSX.Element {
   const puedeEliminar = usePermiso('compras.eliminar')
   const [modalOpen, setModalOpen] = useState(false)
   const botonRegistrar = useRef<HTMLButtonElement>(null)
-  const [formSucio, setFormSucio] = useState(false)
-  const [preguntaDescarte, setPreguntaDescarte] = useState(false)
   const [detalle, setDetalle] = useState<FacturaCompraDTO | null>(null)
   const [toDelete, setToDelete] = useState<FacturaCompraDTO | null>(null)
 
@@ -56,23 +55,14 @@ export default function ComprasPage(): JSX.Element {
     if (data && !isPlaceholderData && page > paginas) setPage(paginas)
   }, [data, isPlaceholderData, page, paginas])
 
-  const cerrarFormulario = (): void => {
+  const descarte = useDescarte(() => {
     setModalOpen(false)
-    setFormSucio(false)
-    setPreguntaDescarte(false)
     // El foco vuelve a donde estaba quien trabaja con el teclado.
     setTimeout(() => botonRegistrar.current?.focus())
-  }
-
-  // Escape, clic fuera, la X y Cancelar pasan por aquí: con datos escritos se pregunta antes de perderlos.
-  const pedirCierre = (): void => {
-    if (preguntaDescarte) setPreguntaDescarte(false)
-    else if (formSucio) setPreguntaDescarte(true)
-    else cerrarFormulario()
-  }
+  })
 
   const handleSubmit = (values: FacturaCompraFormValues): void => {
-    createMutation.mutate(values, { onSuccess: cerrarFormulario })
+    createMutation.mutate(values, { onSuccess: descarte.cerrar })
   }
 
   const columns: Column<FacturaCompraDTO>[] = [
@@ -176,15 +166,15 @@ export default function ComprasPage(): JSX.Element {
         {data && <Pagination page={page} pageSize={PAGE_SIZE} total={data.total} onPageChange={setPage} />}
       </Card>
 
-      <Modal open={modalOpen} title="Registrar compra" onClose={pedirCierre} size="lg">
+      <Modal open={modalOpen} title="Registrar compra" onClose={descarte.pedirCierre} size="lg">
         <CompraForm
           loading={createMutation.isPending}
           onSubmit={handleSubmit}
-          onCancel={pedirCierre}
-          onDirtyChange={setFormSucio}
-          preguntaDescarte={preguntaDescarte}
-          onSeguirEditando={() => setPreguntaDescarte(false)}
-          onDescartar={cerrarFormulario}
+          onCancel={descarte.pedirCierre}
+          onDirtyChange={descarte.setSucio}
+          preguntaDescarte={descarte.preguntando}
+          onSeguirEditando={descarte.seguirEditando}
+          onDescartar={descarte.cerrar}
         />
       </Modal>
 
