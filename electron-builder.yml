@@ -3,6 +3,8 @@ productName: NovaPOS
 directories:
   buildResources: resources
   output: release
+# Deja el cliente de Prisma en la ruta que copia extraResources (ver el script).
+beforePack: scripts/preparar-prisma.cjs
 files:
   - out/**/*
   - package.json
