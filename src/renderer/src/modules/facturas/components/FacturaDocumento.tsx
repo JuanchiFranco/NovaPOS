@@ -26,13 +26,27 @@ export function FacturaDocumento({ factura, config }: FacturaDocumentoProps): JS
 
   const mensajeParrafos = (config.mensajePie ?? '').split(/\n\s*\n/).filter((p) => p.trim().length > 0)
 
+  // Sin descuentos la factura termina en TOTAL; con ellos se muestra de dónde sale.
+  const totales: { etiqueta: string; valor: string; destacada?: boolean }[] = [
+    ...(factura.descuento > 0
+      ? [
+          { etiqueta: 'SUBTOTAL', valor: formatCurrency(factura.subtotal) },
+          { etiqueta: 'DESCUENTO', valor: `−${formatCurrency(factura.descuento)}` }
+        ]
+      : []),
+    { etiqueta: 'TOTAL', valor: formatCurrency(factura.total), destacada: true },
+    ...(factura.iva > 0
+      ? [{ etiqueta: `IVA incluido (${config.porcentajeIva}%)`, valor: formatCurrency(factura.iva) }]
+      : [])
+  ]
+
   return (
     <div className="mx-auto w-full max-w-[720px] bg-white p-4 text-black" id="factura-documento">
       <table className="w-full table-fixed border-collapse text-sm">
         <colgroup>
-          <col className="w-[28%]" />
-          <col className="w-[24%]" />
-          <col className="w-[24%]" />
+          <col className="w-[40%]" />
+          <col className="w-[15%]" />
+          <col className="w-[21%]" />
           <col className="w-[24%]" />
         </colgroup>
         <tbody>
@@ -94,34 +108,39 @@ export function FacturaDocumento({ factura, config }: FacturaDocumentoProps): JS
             <th className="border-2 border-black p-2 text-right">VALOR TOTAL</th>
           </tr>
 
+          {/* VALOR TOTAL va sin descuentos, para que cantidad × valor cuadre; se restan abajo. */}
           {factura.detalle.map((d) => (
-            <tr key={d.id}>
-              <td className="border-2 border-black p-2">{d.productoCodigo}</td>
+            <tr key={d.id} className="align-top">
+              <td className="break-words border-2 border-black p-2">
+                <p>{d.productoNombre}</p>
+                <p className="text-xs text-slate-600">{d.productoCodigo}</p>
+                {d.descuento > 0 && <p className="text-xs font-bold">Descuento: −{formatCurrency(d.descuento)}</p>}
+              </td>
               <td className="border-2 border-black p-2 text-center">{d.cantidad}</td>
               <td className="border-2 border-black p-2 text-right">{formatCurrency(d.precioUnitario)}</td>
-              <td className="border-2 border-black p-2 text-right">{formatCurrency(d.subtotal)}</td>
+              <td className="border-2 border-black p-2 text-right">{formatCurrency(d.precioUnitario * d.cantidad)}</td>
             </tr>
           ))}
 
-          <tr>
-            <td colSpan={2} rowSpan={2} className="border-2 border-black p-3 align-top">
-              {mensajeParrafos[0] && <p className="font-bold">{mensajeParrafos[0]}</p>}
-              {config.telefono && <p className="mt-2 font-bold">CEL:{config.telefono}</p>}
-              {mensajeParrafos.length > 1 && (
-                <p className="mt-4 font-bold">{mensajeParrafos.slice(1).join('\n\n')}</p>
+          {totales.map((fila, i) => (
+            <tr key={fila.etiqueta}>
+              {i === 0 && (
+                <td colSpan={2} rowSpan={totales.length} className="border-2 border-black p-3 align-top">
+                  {mensajeParrafos[0] && <p className="font-bold">{mensajeParrafos[0]}</p>}
+                  {config.telefono && <p className="mt-2 font-bold">CEL:{config.telefono}</p>}
+                  {mensajeParrafos.length > 1 && (
+                    <p className="mt-4 font-bold">{mensajeParrafos.slice(1).join('\n\n')}</p>
+                  )}
+                </td>
               )}
-            </td>
-            <td className="border-2 border-black p-2 text-center text-lg font-bold">TOTAL</td>
-            <td className="border-2 border-black p-2 text-right text-lg font-bold">
-              {formatCurrency(factura.total)}
-            </td>
-          </tr>
-          {factura.iva > 0 && (
-            <tr>
-              <td className="border-2 border-black p-2 text-center text-sm">IVA incluido ({config.porcentajeIva}%)</td>
-              <td className="border-2 border-black p-2 text-right text-sm">{formatCurrency(factura.iva)}</td>
+              <td className={`border-2 border-black p-2 text-center ${fila.destacada ? 'text-lg font-bold' : 'text-sm'}`}>
+                {fila.etiqueta}
+              </td>
+              <td className={`border-2 border-black p-2 text-right ${fila.destacada ? 'text-lg font-bold' : 'text-sm'}`}>
+                {fila.valor}
+              </td>
             </tr>
-          )}
+          ))}
         </tbody>
       </table>
 
