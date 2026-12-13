@@ -50,9 +50,21 @@ export function useRemoveProducto() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: number) => window.api.productos.remove(id),
+    onSuccess: ({ desactivado }) => {
+      queryClient.invalidateQueries({ queryKey: ['productos'] })
+      toast.success(desactivado ? 'Producto desactivado: queda en «Inactivos»' : 'Producto eliminado')
+    },
+    onError: (error: Error) => toast.error(error.message)
+  })
+}
+
+export function useReactivarProducto() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => window.api.productos.update(id, { activo: true }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['productos'] })
-      toast.success('Producto eliminado')
+      toast.success('Producto reactivado')
     },
     onError: (error: Error) => toast.error(error.message)
   })

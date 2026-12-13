@@ -30,7 +30,8 @@ export class ConflictError extends AppError {
 export function toUserMessage(error: unknown): string {
   if (error instanceof AppError) return error.message
   if (error instanceof Error) {
-    if (error.message.includes('UNIQUE constraint failed')) {
+    // SQLite lo dice en mayúsculas y Prisma no.
+    if (/unique constraint failed/i.test(error.message)) {
       return 'Ya existe un registro con ese valor único (código, documento o número).'
     }
     return error.message

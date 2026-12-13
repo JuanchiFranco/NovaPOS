@@ -25,6 +25,8 @@ export interface ProductoListParams {
   search?: string
   categoriaId?: number
   soloBajoStock?: boolean
+  /** Sin indicar, incluye activos e inactivos. */
+  estado?: 'activos' | 'inactivos'
   page?: number
   pageSize?: number
 }

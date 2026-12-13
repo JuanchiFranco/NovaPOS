@@ -20,6 +20,7 @@ export class ProductosRepository {
         ? { OR: [{ nombre: { contains: params.search } }, { codigo: { contains: params.search } }] }
         : {}),
       ...(params.categoriaId ? { categoriaId: params.categoriaId } : {}),
+      ...(params.estado ? { activo: params.estado === 'activos' } : {}),
       ...(bajoStockIds ? { id: { in: bajoStockIds } } : {})
     }
 
@@ -48,6 +49,10 @@ export class ProductosRepository {
     return this.prisma.producto.findUnique({ where: { id }, include: { categoria: true } })
   }
 
+  findByCodigo(codigo: string) {
+    return this.prisma.producto.findUnique({ where: { codigo } })
+  }
+
   findByIds(ids: number[]) {
     return this.prisma.producto.findMany({ where: { id: { in: ids } } })
   }
@@ -57,16 +62,13 @@ export class ProductosRepository {
   }
 
   private async resolveCategoriaId(categoriaId?: number | null, categoriaNombre?: string): Promise<number | null> {
-    if (categoriaId) return categoriaId
-    if (categoriaNombre && categoriaNombre.trim().length > 0) {
-      const categoria = await this.prisma.categoria.upsert({
-        where: { nombre: categoriaNombre.trim() },
-        create: { nombre: categoriaNombre.trim() },
-        update: {}
-      })
-      return categoria.id
-    }
-    return null
+    // Una categoría escrita a mano manda sobre la de la lista, que al editar siempre trae la anterior.
+    const nombre = categoriaNombre?.trim()
+    if (!nombre) return categoriaId ?? null
+
+    const igual = (otro: string): boolean => otro.toLocaleLowerCase('es') === nombre.toLocaleLowerCase('es')
+    const existente = (await this.listCategorias()).find((c) => igual(c.nombre))
+    return existente?.id ?? (await this.prisma.categoria.create({ data: { nombre } })).id
   }
 
   async create(input: ProductoCreateInput) {
@@ -132,18 +134,19 @@ export class ProductosRepository {
     return producto
   }
 
-  async remove(id: number) {
-    const ventasCount = await this.prisma.detalleVenta.count({ where: { productoId: id } })
-    if (ventasCount > 0) {
-      const producto = await this.prisma.producto.update({
-        where: { id },
-        data: { activo: false }
-      })
+  /** Un producto con ventas o movimientos de inventario no se puede borrar sin perder historial: se desactiva. */
+  async remove(id: number): Promise<{ desactivado: boolean }> {
+    const [ventas, movimientos] = await Promise.all([
+      this.prisma.detalleVenta.count({ where: { productoId: id } }),
+      this.prisma.movimientoInventario.count({ where: { productoId: id } })
+    ])
+    if (ventas + movimientos > 0) {
+      await this.prisma.producto.update({ where: { id }, data: { activo: false } })
       await registrarAuditoria(this.prisma, 'producto', id, 'UPDATE', { accion: 'desactivado' })
-      return producto
+      return { desactivado: true }
     }
     const producto = await this.prisma.producto.delete({ where: { id } })
     await registrarAuditoria(this.prisma, 'producto', id, 'DELETE', { nombre: producto.nombre })
-    return producto
+    return { desactivado: false }
   }
 }

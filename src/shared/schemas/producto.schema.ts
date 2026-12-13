@@ -13,8 +13,11 @@ const productoBaseSchema = z.object({
   precioCompra: z.coerce.number().min(0, 'El precio de compra no puede ser negativo'),
   precioVenta: z.coerce.number().min(0.01, 'El precio al detal debe ser mayor a 0'),
   precioMayorista: precioMayoristaSchema.optional(),
-  stock: z.coerce.number().int().min(0, 'El stock no puede ser negativo'),
-  stockMinimo: z.coerce.number().int().min(0, 'El stock mínimo no puede ser negativo'),
+  stock: z.coerce.number().int('El stock debe ser un número entero').min(0, 'El stock no puede ser negativo'),
+  stockMinimo: z.coerce
+    .number()
+    .int('El stock mínimo debe ser un número entero')
+    .min(0, 'El stock mínimo no puede ser negativo'),
   descripcion: z.string().trim().max(500).optional().or(z.literal('')).transform((v) => (v === '' ? undefined : v))
 })
 

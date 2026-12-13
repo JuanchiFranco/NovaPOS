@@ -68,7 +68,7 @@ const api = {
     getById: (id: number) => invoke<ProductoDTO>(IPC.productos.getById, id),
     create: (input: ProductoCreateInput) => invoke<ProductoDTO>(IPC.productos.create, input),
     update: (id: number, input: ProductoUpdateInput) => invoke<ProductoDTO>(IPC.productos.update, id, input),
-    remove: (id: number) => invoke<void>(IPC.productos.remove, id),
+    remove: (id: number) => invoke<{ desactivado: boolean }>(IPC.productos.remove, id),
     lowStock: () => invoke<ProductoDTO[]>(IPC.productos.lowStock),
     categorias: () => invoke<CategoriaDTO[]>(IPC.productos.categorias)
   },

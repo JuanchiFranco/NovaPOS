@@ -1,0 +1,88 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import type { PrismaClient } from '@prisma/client'
+import { borrarCarpeta, crearPrisma } from './base-temporal'
+import { ensureDatabaseSchema } from '../src/main/database/migrate'
+import { ProductosRepository } from '../src/main/modules/productos/productos.repository'
+import { ProductosService } from '../src/main/modules/productos/productos.service'
+import { iniciarSesionComo } from './sesion'
+import { TODOS_LOS_PERMISOS } from '@shared/constants/permisos'
+
+vi.mock('../src/main/database/paths', async () => (await import('./base-temporal')).rutas)
+vi.mock('../src/main/shared/logger', async () => (await import('./base-temporal')).loggerMudo)
+
+let prisma: PrismaClient
+let productos: ProductosService
+
+beforeAll(async () => {
+  ensureDatabaseSchema()
+  prisma = crearPrisma()
+  await iniciarSesionComo(prisma, TODOS_LOS_PERMISOS)
+  productos = new ProductosService(new ProductosRepository(prisma))
+})
+
+afterAll(async () => {
+  await prisma.$disconnect()
+  borrarCarpeta()
+})
+
+const nuevo = (codigo: string, extra: Record<string, unknown> = {}) =>
+  productos.create({
+    codigo,
+    nombre: `Producto ${codigo}`,
+    precioCompra: 100,
+    precioVenta: 500,
+    precioMayorista: 400,
+    stock: 8,
+    stockMinimo: 2,
+    ...extra
+  })
+
+describe('productos', () => {
+  it('desactiva en vez de borrar el que tiene movimientos de inventario, y permite reactivarlo', async () => {
+    const p = await nuevo('MOV')
+    await prisma.movimientoInventario.create({
+      data: { productoId: p.id, tipo: 'ENTRADA', cantidad: 1, stockAnterior: 8, stockNuevo: 9 }
+    })
+
+    expect(await productos.remove(p.id)).toEqual({ desactivado: true })
+
+    const activos = await productos.list({ estado: 'activos', pageSize: 100 })
+    const inactivos = await productos.list({ estado: 'inactivos', pageSize: 100 })
+    expect(activos.data.map((x) => x.codigo)).not.toContain('MOV')
+    expect(inactivos.data.map((x) => x.codigo)).toContain('MOV')
+
+    const otraVez = await productos.update(p.id, { activo: true })
+    expect(otraVez).toMatchObject({ activo: true, precioVenta: 500, precioMayorista: 400, stock: 8 })
+  })
+
+  it('borra el que no tiene historial', async () => {
+    const p = await nuevo('SOLO')
+    expect(await productos.remove(p.id)).toEqual({ desactivado: false })
+    expect(await prisma.producto.findUnique({ where: { id: p.id } })).toBeNull()
+  })
+
+  it('explica que el código ya está en uso y avisa si es de un inactivo', async () => {
+    const p = await nuevo('REP')
+    await expect(nuevo('REP')).rejects.toThrow('Ya existe un producto con el código REP: "Producto REP".')
+
+    await productos.update(p.id, { activo: false })
+    await expect(nuevo('REP')).rejects.toThrow('Está inactivo')
+    await expect(productos.update(p.id, { codigo: 'REP' })).resolves.toMatchObject({ codigo: 'REP' })
+  })
+
+  it('usa la categoría escrita aunque venga otra elegida, sin duplicarla por mayúsculas', async () => {
+    const p = await nuevo('CAT', { categoriaNombre: 'Abarrotes' })
+    const cambiado = await productos.update(p.id, { categoriaId: p.categoriaId, categoriaNombre: 'Bebidas' })
+    expect(cambiado.categoriaNombre).toBe('Bebidas')
+
+    await nuevo('CAT2', { categoriaNombre: 'bebidas' })
+    expect((await productos.categorias()).map((c) => c.nombre)).toEqual(['Abarrotes', 'Bebidas'])
+  })
+
+  it('no deja activar ni desactivar a quien solo puede editar', async () => {
+    const p = await nuevo('PERM')
+    await iniciarSesionComo(prisma, ['productos.editar'])
+    await expect(productos.update(p.id, { activo: false })).rejects.toThrow('No tienes permiso')
+    await iniciarSesionComo(prisma, TODOS_LOS_PERMISOS)
+  })
+})

@@ -1,7 +1,7 @@
 import type { CategoriaDTO, PaginatedResult, ProductoDTO } from '@shared/types/dto'
 import type { ProductoCreateInput, ProductoListParams, ProductoUpdateInput } from '@shared/types/requests'
 import { productoSchema, productoUpdateSchema } from '@shared/schemas/producto.schema'
-import { NotFoundError, ValidationError } from '../../shared/errors'
+import { ConflictError, NotFoundError, ValidationError } from '../../shared/errors'
 import { tienePermiso } from '@shared/constants/permisos'
 import { getSessionUser } from '../auth/session'
 import type { ProductosRepository } from './productos.repository'
@@ -58,12 +58,19 @@ export class ProductosService {
 
   async create(input: ProductoCreateInput): Promise<ProductoDTO> {
     const parsed = productoSchema.parse(input)
+    await this.exigirCodigoLibre(parsed.codigo)
     const created = await this.repo.create(parsed)
     return toProductoDTO(created)
   }
 
   async update(id: number, input: ProductoUpdateInput): Promise<ProductoDTO> {
     const parsed = productoUpdateSchema.parse(input)
+    if (parsed.codigo !== undefined) await this.exigirCodigoLibre(parsed.codigo, id)
+
+    // Desactivar y reactivar es lo mismo que eliminar: exige su permiso, no basta con poder editar.
+    if (input.activo !== undefined && !tienePermiso(getSessionUser()?.permisos, 'productos.eliminar')) {
+      throw new ValidationError('No tienes permiso para activar o desactivar productos.')
+    }
 
     // Precios y stock solo los modifica quien tenga el permiso "productos.precios": un vendedor podría cambiar el precio,
     // vender y revertirlo. El stock se ajusta desde Inventario (movimientos auditados), no editando el producto.
@@ -88,7 +95,14 @@ export class ProductosService {
     return toProductoDTO(updated)
   }
 
-  async remove(id: number): Promise<void> {
-    await this.repo.remove(id)
+  async remove(id: number): Promise<{ desactivado: boolean }> {
+    return this.repo.remove(id)
+  }
+
+  private async exigirCodigoLibre(codigo: string, propio?: number): Promise<void> {
+    const otro = await this.repo.findByCodigo(codigo)
+    if (!otro || otro.id === propio) return
+    const pista = otro.activo ? '' : ' Está inactivo: puedes reactivarlo desde «Inactivos».'
+    throw new ConflictError(`Ya existe un producto con el código ${codigo}: "${otro.nombre}".${pista}`)
   }
 }
