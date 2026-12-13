@@ -121,6 +121,22 @@ describe('dashboard', () => {
     await vender(ayerNoche)
 
     const porDia = await new DashboardRepository(prisma).ventasPorDia(14)
-    expect(porDia).toEqual([{ fecha: claveDiaLocal(ayerNoche), total: 7600 }])
+    expect(porDia.filter((d) => d.total > 0)).toEqual([{ fecha: claveDiaLocal(ayerNoche), total: 7600 }])
+  })
+
+  it('la gráfica incluye todos los días del periodo, también los que no tuvieron ventas', async () => {
+    const haceDias = (dias: number): Date => {
+      const fecha = new Date()
+      fecha.setDate(fecha.getDate() - dias)
+      fecha.setHours(10, 0, 0, 0)
+      return fecha
+    }
+    await vender(haceDias(13))
+    await vender(haceDias(14)) // fuera del periodo
+
+    const porDia = await new DashboardRepository(prisma).ventasPorDia(14)
+    expect(porDia).toHaveLength(14)
+    expect(porDia[0]).toEqual({ fecha: claveDiaLocal(haceDias(13)), total: 3800 })
+    expect(porDia[13]).toEqual({ fecha: claveDiaLocal(haceDias(0)), total: 0 })
   })
 })

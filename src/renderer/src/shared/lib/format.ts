@@ -21,6 +21,16 @@ export function formatCurrency(value: number): string {
   return currencyFormatter.format(value)
 }
 
+/** Importe abreviado para ejes de gráficas, ej: "$ 340 mil". */
+export function formatCurrencyCompact(value: number): string {
+  const opciones: Intl.NumberFormatOptions = { notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 1 }
+  try {
+    return new Intl.NumberFormat('es-CO', { ...opciones, style: 'currency', currency: currentCurrency }).format(value)
+  } catch {
+    return new Intl.NumberFormat('es-CO', opciones).format(value)
+  }
+}
+
 export function formatDate(value: string | Date): string {
   const date = typeof value === 'string' ? new Date(value) : value
   return new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium' }).format(date)

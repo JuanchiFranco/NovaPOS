@@ -201,7 +201,7 @@ function ReporteVentasPanel(): JSX.Element {
       </Card>
 
       {data && (
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
           <StatCard label="Ventas" value={String(data.totales.cantidadVentas)} icon={<ShoppingCart className="h-5 w-5" />} />
           <StatCard label="Unidades vendidas" value={String(data.totales.unidadesVendidas)} icon={<BarChart3 className="h-5 w-5" />} tone="green" />
           <StatCard label="Descuentos" value={formatCurrency(data.totales.descuento)} icon={<BarChart3 className="h-5 w-5" />} tone="amber" />

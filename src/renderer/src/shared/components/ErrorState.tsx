@@ -19,7 +19,7 @@ export function ErrorState({
       </div>
       <div>
         <p className="font-medium text-slate-700 dark:text-slate-200">{title}</p>
-        {description && <p className="mt-1 text-sm text-slate-400">{description}</p>}
+        {description && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{description}</p>}
       </div>
       {onRetry && (
         <Button variant="secondary" size="sm" onClick={onRetry}>

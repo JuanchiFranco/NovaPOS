@@ -1,23 +1,31 @@
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-
 interface ProductosMasVendidosProps {
-  data: { nombre: string; cantidad: number }[]
+  data: { productoId: number; nombre: string; cantidad: number }[]
 }
 
+// Barras en HTML y no en la librería de gráficas: los nombres largos se leen completos
+// y la cantidad está a la vista sin pasar el ratón.
 export function ProductosMasVendidos({ data }: ProductosMasVendidosProps): JSX.Element {
   if (data.length === 0) {
-    return <p className="py-10 text-center text-sm text-slate-400">Aún no hay ventas registradas.</p>
+    return <p className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">Aún no hay ventas registradas.</p>
   }
 
+  const maximo = Math.max(...data.map((p) => p.cantidad), 1)
+
   return (
-    <ResponsiveContainer width="100%" height={220}>
-      <BarChart data={data} layout="vertical" margin={{ left: 10, right: 20 }}>
-        <CartesianGrid strokeDasharray="3 3" horizontal={false} className="stroke-slate-200 dark:stroke-slate-800" />
-        <XAxis type="number" tick={{ fontSize: 11 }} allowDecimals={false} />
-        <YAxis type="category" dataKey="nombre" tick={{ fontSize: 11 }} width={120} />
-        <Tooltip />
-        <Bar dataKey="cantidad" fill="#2563eb" radius={[0, 4, 4, 0]} barSize={16} />
-      </BarChart>
-    </ResponsiveContainer>
+    <ol className="space-y-3">
+      {data.map((p) => (
+        <li key={p.productoId}>
+          <div className="flex items-baseline justify-between gap-3 text-sm">
+            <span className="min-w-0 break-words text-slate-700 dark:text-slate-200">{p.nombre}</span>
+            <span className="shrink-0 font-medium tabular-nums text-slate-900 dark:text-slate-100">
+              {p.cantidad} {p.cantidad === 1 ? 'unidad' : 'unidades'}
+            </span>
+          </div>
+          <div aria-hidden="true" className="mt-1.5 h-2 rounded-full bg-slate-100 dark:bg-slate-800">
+            <div className="h-full rounded-full bg-primary-600" style={{ width: `${(p.cantidad / maximo) * 100}%` }} />
+          </div>
+        </li>
+      ))}
+    </ol>
   )
 }

@@ -91,23 +91,26 @@ export class DashboardRepository {
   ultimasCompras(limit: number) {
     return this.prisma.facturaCompra.findMany({
       include: { detalle: true },
-      orderBy: { fecha: 'desc' },
+      orderBy: [{ fecha: 'desc' }, { id: 'desc' }],
       take: limit
     })
   }
 
   async ventasPorDia(dias: number): Promise<{ fecha: string; total: number }[]> {
-    const desde = startOfDay(new Date(Date.now() - dias * 24 * 60 * 60 * 1000))
+    const hoy = new Date()
+    const haceDias = (atras: number): Date => new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - atras)
     const ventas = await this.prisma.venta.findMany({
-      where: { createdAt: { gte: desde }, estado: 'COMPLETADA' },
-      select: { createdAt: true, total: true },
-      orderBy: { createdAt: 'asc' }
+      where: { createdAt: { gte: haceDias(dias - 1) }, estado: 'COMPLETADA' },
+      select: { createdAt: true, total: true }
     })
-    // Se agrupa aquí y no en SQL para usar la misma hora local que el resto de la app.
+    // Todos los días del periodo, incluido hoy: un día sin ventas debe verse en cero, no desaparecer.
     const porDia = new Map<string, number>()
+    for (let atras = dias - 1; atras >= 0; atras--) porDia.set(claveDiaLocal(haceDias(atras)), 0)
+    // Se agrupa aquí y no en SQL para usar la misma hora local que el resto de la app.
     for (const venta of ventas) {
       const fecha = claveDiaLocal(venta.createdAt)
-      porDia.set(fecha, (porDia.get(fecha) ?? 0) + venta.total)
+      const acumulado = porDia.get(fecha)
+      if (acumulado !== undefined) porDia.set(fecha, acumulado + venta.total)
     }
     return Array.from(porDia, ([fecha, total]) => ({ fecha, total }))
   }

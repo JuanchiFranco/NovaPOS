@@ -16,14 +16,19 @@ const toneClasses: Record<NonNullable<StatCardProps['tone']>, string> = {
 }
 
 export function StatCard({ label, value, icon, hint, tone = 'primary' }: StatCardProps): JSX.Element {
+  // El valor va debajo del título y del icono para disponer de todo el ancho: una cifra no se parte.
   return (
-    <div className="card flex items-start justify-between p-5">
-      <div>
-        <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{label}</p>
-        <p className="mt-2 text-2xl font-semibold text-slate-900 dark:text-slate-100">{value}</p>
-        {hint && <p className="mt-1 text-xs text-slate-400">{hint}</p>}
+    <div className="card min-w-0 p-4 xl:p-5">
+      <div className="flex items-start justify-between gap-2">
+        <p className="min-w-0 text-sm font-medium text-slate-500 dark:text-slate-400">{label}</p>
+        <div aria-hidden="true" className={`shrink-0 rounded-lg p-2.5 ${toneClasses[tone]}`}>
+          {icon}
+        </div>
       </div>
-      <div className={`rounded-lg p-2.5 ${toneClasses[tone]}`}>{icon}</div>
+      <p className="-mt-1 whitespace-nowrap text-xl font-semibold tabular-nums text-slate-900 xl:text-2xl dark:text-slate-100">
+        {value}
+      </p>
+      {hint && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{hint}</p>}
     </div>
   )
 }
