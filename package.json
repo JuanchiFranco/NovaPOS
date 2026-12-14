@@ -1,6 +1,6 @@
 {
   "name": "novapos-desktop",
-  "version": "1.3.3",
+  "version": "1.3.4",
   "description": "NovaPOS - Aplicación de escritorio para gestión de ventas e inventario (offline)",
   "author": "Juan Franco",
   "main": "./out/main/index.js",
