@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { Pencil, Plus, Trash2, UserX } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Archive, Pencil, Plus, RotateCcw, Trash2, UserX } from 'lucide-react'
 import type { ClienteDTO } from '@shared/types/dto'
 import type { ClienteFormValues } from '@shared/schemas/cliente.schema'
 import { usePermiso } from '../../../shared/hooks/usePermiso'
@@ -11,36 +11,73 @@ import { Table, type Column } from '../../../shared/components/Table'
 import { Pagination } from '../../../shared/components/Pagination'
 import { Modal } from '../../../shared/components/Modal'
 import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
-import { Badge } from '../../../shared/components/Badge'
+import { ErrorState } from '../../../shared/components/ErrorState'
+import { BotonFiltro } from '../../../shared/components/BotonFiltro'
 import { useDebounce } from '../../../shared/hooks/useDebounce'
-import { useClientes, useCreateCliente, useRemoveCliente, useUpdateCliente } from '../hooks/useClientes'
+import { useDescarte } from '../../../shared/hooks/useDescarte'
+import { useCartStore } from '../../../shared/store/cart.store'
+import {
+  useClientes,
+  useCreateCliente,
+  useReactivarCliente,
+  useRemoveCliente,
+  useUpdateCliente
+} from '../hooks/useClientes'
 import { ClienteForm } from '../components/ClienteForm'
 
 const PAGE_SIZE = 10
 
+const ACCION = 'rounded-md p-2 focus-visible:outline-none focus-visible:ring-2 disabled:opacity-40'
+const ACCION_NEUTRA = `${ACCION} text-slate-500 hover:bg-slate-100 focus-visible:ring-primary-400 dark:text-slate-400 dark:hover:bg-slate-800`
+
+/** La venta en curso guarda una copia del cliente: se actualiza si cambia o desaparece aquí. */
+function sincronizarCarrito(id: number, nombre: string | null): void {
+  const carrito = useCartStore.getState()
+  if (carrito.clienteId === id) carrito.setCliente(nombre === null ? null : id, nombre)
+}
+
 export default function ClientesPage(): JSX.Element {
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
-  const debouncedSearch = useDebounce(search, 300)
+  const [verInactivos, setVerInactivos] = useState(false)
+  const debouncedSearch = useDebounce(search.trim(), 300)
 
   const puedeEditar = usePermiso('clientes.editar')
   const puedeEliminar = usePermiso('clientes.eliminar')
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<ClienteDTO | null>(null)
   const [toDelete, setToDelete] = useState<ClienteDTO | null>(null)
+  const origen = useRef<HTMLElement | null>(null)
 
-  const params = useMemo(() => ({ search: debouncedSearch, page, pageSize: PAGE_SIZE }), [debouncedSearch, page])
-  const { data, isLoading } = useClientes(params)
+  const params = useMemo(
+    () => ({
+      search: debouncedSearch,
+      page,
+      pageSize: PAGE_SIZE,
+      estado: verInactivos ? ('inactivos' as const) : ('activos' as const)
+    }),
+    [debouncedSearch, page, verInactivos]
+  )
+  const { data, isLoading, isPlaceholderData, error, refetch } = useClientes(params)
   const createMutation = useCreateCliente()
   const updateMutation = useUpdateCliente()
   const removeMutation = useRemoveCliente()
+  const reactivarMutation = useReactivarCliente()
 
-  const openCreate = (): void => {
-    setEditing(null)
-    setModalOpen(true)
-  }
+  // Al quitar lo último de una página se vuelve a la anterior, en vez de mostrar la lista vacía.
+  const paginas = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1
+  useEffect(() => {
+    if (data && !isPlaceholderData && page > paginas) setPage(paginas)
+  }, [data, isPlaceholderData, page, paginas])
 
-  const openEdit = (cliente: ClienteDTO): void => {
+  const descarte = useDescarte(() => {
+    setModalOpen(false)
+    // El foco vuelve a donde estaba quien trabaja con el teclado.
+    setTimeout(() => origen.current?.focus())
+  })
+
+  const abrirFormulario = (cliente: ClienteDTO | null): void => {
+    origen.current = document.activeElement as HTMLElement | null
     setEditing(cliente)
     setModalOpen(true)
   }
@@ -49,22 +86,22 @@ export default function ClientesPage(): JSX.Element {
     if (editing) {
       updateMutation.mutate(
         { id: editing.id, input: values },
-        { onSuccess: () => setModalOpen(false) }
+        {
+          onSuccess: (cliente) => {
+            sincronizarCarrito(cliente.id, cliente.nombre)
+            descarte.cerrar()
+          }
+        }
       )
     } else {
-      createMutation.mutate(values, { onSuccess: () => setModalOpen(false) })
+      createMutation.mutate(values, { onSuccess: descarte.cerrar })
     }
   }
 
   const columns: Column<ClienteDTO>[] = [
     { header: 'Nombre', key: 'nombre', render: (c) => <span className="font-medium">{c.nombre}</span> },
-    { header: 'Teléfono', key: 'telefono', render: (c) => c.telefono ?? '—' },
+    { header: 'Teléfono', key: 'telefono', className: 'whitespace-nowrap tabular-nums', render: (c) => c.telefono ?? '—' },
     { header: 'Dirección', key: 'direccion', render: (c) => c.direccion ?? '—' },
-    {
-      header: 'Estado',
-      key: 'estado',
-      render: (c) => (c.activo ? <Badge tone="green">Activo</Badge> : <Badge tone="slate">Inactivo</Badge>)
-    },
     {
       header: '',
       key: 'acciones',
@@ -73,20 +110,36 @@ export default function ClientesPage(): JSX.Element {
         <div className="flex justify-end gap-1">
           {puedeEditar && (
             <button
-              onClick={() => openEdit(c)}
-              className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+              type="button"
+              onClick={() => abrirFormulario(c)}
+              className={ACCION_NEUTRA}
               title="Editar"
+              aria-label={`Editar ${c.nombre}`}
             >
               <Pencil className="h-4 w-4" />
             </button>
           )}
-          {puedeEliminar && (
+          {puedeEliminar && c.activo && (
             <button
+              type="button"
               onClick={() => setToDelete(c)}
-              className="rounded-md p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40"
+              className={`${ACCION} text-red-600 hover:bg-red-50 focus-visible:ring-red-400 dark:text-red-400 dark:hover:bg-red-950/40`}
               title="Eliminar"
+              aria-label={`Eliminar ${c.nombre}`}
             >
               <Trash2 className="h-4 w-4" />
+            </button>
+          )}
+          {puedeEliminar && !c.activo && (
+            <button
+              type="button"
+              onClick={() => reactivarMutation.mutate(c.id)}
+              disabled={reactivarMutation.isPending}
+              className={ACCION_NEUTRA}
+              title="Reactivar"
+              aria-label={`Reactivar ${c.nombre}`}
+            >
+              <RotateCcw className="h-4 w-4" />
             </button>
           )}
         </div>
@@ -94,60 +147,110 @@ export default function ClientesPage(): JSX.Element {
     }
   ]
 
+  const vacio = debouncedSearch
+    ? { titulo: `Sin resultados para "${debouncedSearch}"`, detalle: 'Revisa el nombre o el teléfono.' }
+    : verInactivos
+      ? { titulo: 'No hay clientes inactivos', detalle: 'Aquí quedan los que se eliminan pero tienen ventas.' }
+      : {
+          titulo: 'No hay clientes',
+          detalle: puedeEditar
+            ? 'Registra tu primer cliente para empezar a facturar.'
+            : 'Cuando se registre un cliente, aparecerá aquí.'
+        }
+
   return (
     <div>
       <PageHeader
         title="Clientes"
         description="Gestiona la información de tus clientes."
         actions={puedeEditar ? (
-          <Button onClick={openCreate}>
+          <Button onClick={() => abrirFormulario(null)}>
             <Plus className="h-4 w-4" /> Nuevo cliente
           </Button>
         ) : undefined}
       />
 
       <Card>
-        <SearchInput
-          placeholder="Buscar por nombre o teléfono…"
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value)
-            setPage(1)
-          }}
-          className="mb-4 max-w-md"
-        />
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <SearchInput
+            aria-label="Buscar por nombre o teléfono"
+            placeholder="Buscar por nombre o teléfono…"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value)
+              setPage(1)
+            }}
+            className="max-w-md flex-1"
+          />
+          <BotonFiltro
+            presionado={verInactivos}
+            onClick={() => {
+              setVerInactivos((v) => !v)
+              setPage(1)
+            }}
+          >
+            <Archive className="h-4 w-4" /> Inactivos
+          </BotonFiltro>
+        </div>
 
-        <Table
-          columns={columns}
-          data={data?.data ?? []}
-          rowKey={(c) => c.id}
-          loading={isLoading}
-          emptyTitle="No hay clientes"
-          emptyDescription="Registra tu primer cliente para empezar a facturar."
-          emptyIcon={<UserX className="h-6 w-6" />}
-        />
+        {error && !data ? (
+          <ErrorState
+            title="No se pudieron cargar los clientes"
+            description={error instanceof Error ? error.message : undefined}
+            onRetry={() => refetch()}
+          />
+        ) : (
+          <Table
+            columns={columns}
+            data={data?.data ?? []}
+            rowKey={(c) => c.id}
+            loading={isLoading}
+            emptyTitle={vacio.titulo}
+            emptyDescription={vacio.detalle}
+            emptyIcon={<UserX className="h-6 w-6" />}
+          />
+        )}
 
         {data && <Pagination page={page} pageSize={PAGE_SIZE} total={data.total} onPageChange={setPage} />}
       </Card>
 
-      <Modal open={modalOpen} title={editing ? 'Editar cliente' : 'Nuevo cliente'} onClose={() => setModalOpen(false)}>
+      <Modal
+        open={modalOpen}
+        title={editing ? 'Editar cliente' : 'Nuevo cliente'}
+        onClose={descarte.pedirCierre}
+      >
         <ClienteForm
           initialData={editing}
           loading={createMutation.isPending || updateMutation.isPending}
           onSubmit={handleSubmit}
-          onCancel={() => setModalOpen(false)}
+          onCancel={descarte.pedirCierre}
+          onDirtyChange={descarte.setSucio}
+          preguntaDescarte={descarte.preguntando}
+          onSeguirEditando={descarte.seguirEditando}
+          onDescartar={descarte.cerrar}
         />
       </Modal>
 
       <ConfirmDialog
         open={Boolean(toDelete)}
         title="Eliminar cliente"
-        message={`¿Seguro que deseas eliminar a "${toDelete?.nombre}"? Si tiene ventas asociadas, solo se desactivará.`}
+        message={
+          toDelete
+            ? `Se eliminará a "${toDelete.nombre}". Si ya tiene ventas no se borra: queda inactivo y puedes reactivarlo.`
+            : ''
+        }
+        confirmLabel="Eliminar"
         danger
         loading={removeMutation.isPending}
         onCancel={() => setToDelete(null)}
         onConfirm={() => {
-          if (toDelete) removeMutation.mutate(toDelete.id, { onSuccess: () => setToDelete(null) })
+          if (!toDelete) return
+          removeMutation.mutate(toDelete.id, {
+            onSuccess: () => {
+              sincronizarCarrito(toDelete.id, null)
+              setToDelete(null)
+            }
+          })
         }}
       />
     </div>

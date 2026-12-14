@@ -1,7 +1,10 @@
 import type { ClienteDTO, PaginatedResult } from '@shared/types/dto'
 import type { ClienteCreateInput, ClienteListParams, ClienteUpdateInput } from '@shared/types/requests'
 import { clienteSchema } from '@shared/schemas/cliente.schema'
-import { NotFoundError } from '../../shared/errors'
+import { NotFoundError, ValidationError } from '../../shared/errors'
+import { camposVaciados } from '../../shared/campos'
+import { tienePermiso } from '@shared/constants/permisos'
+import { getSessionUser } from '../auth/session'
 import type { ClientesRepository } from './clientes.repository'
 import type { Cliente } from '@prisma/client'
 
@@ -39,11 +42,21 @@ export class ClientesService {
 
   async update(id: number, input: ClienteUpdateInput): Promise<ClienteDTO> {
     const parsed = clienteSchema.partial().parse(input)
-    const updated = await this.repo.update(id, { ...parsed, activo: input.activo })
+
+    // Desactivar y reactivar es lo mismo que eliminar: exige su permiso, no basta con poder editar.
+    if (input.activo !== undefined && !tienePermiso(getSessionUser()?.permisos, 'clientes.eliminar')) {
+      throw new ValidationError('No tienes permiso para activar o desactivar clientes.')
+    }
+
+    const updated = await this.repo.update(id, {
+      ...parsed,
+      ...camposVaciados(input, ['telefono', 'direccion']),
+      activo: input.activo
+    })
     return toDTO(updated)
   }
 
-  async remove(id: number): Promise<void> {
-    await this.repo.remove(id)
+  async remove(id: number): Promise<{ desactivado: boolean }> {
+    return this.repo.remove(id)
   }
 }

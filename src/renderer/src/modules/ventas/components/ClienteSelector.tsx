@@ -11,6 +11,7 @@ export function ClienteSelector(): JSX.Element {
         clienteNombre={clienteNombre}
         onChange={setCliente}
         placeholder="Buscar (opcional)"
+        soloActivos
       />
     </div>
   )

@@ -9,6 +9,8 @@ import type {
 
 export interface ClienteListParams {
   search?: string
+  /** Sin indicar, incluye activos e inactivos. */
+  estado?: 'activos' | 'inactivos'
   page?: number
   pageSize?: number
 }

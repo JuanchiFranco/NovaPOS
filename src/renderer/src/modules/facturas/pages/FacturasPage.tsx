@@ -138,7 +138,13 @@ export default function FacturasPage(): JSX.Element {
         toast('No se copiaron los descuentos: no tienes permiso para aplicarlos', { icon: '⚠️' })
       }
 
-      cargarCarrito(venta.clienteId, venta.clienteNombre, items)
+      // Un cliente desactivado después de esa venta no se arrastra a la nueva.
+      const cliente = venta.clienteId ? await window.api.clientes.getById(venta.clienteId).catch(() => null) : null
+      if (venta.clienteId && !cliente?.activo) {
+        toast('El cliente de esa venta está inactivo y no se copió', { icon: '⚠️' })
+      }
+
+      cargarCarrito(cliente?.activo ? cliente.id : null, cliente?.activo ? cliente.nombre : null, items)
       navigate('/ventas')
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo duplicar la venta')

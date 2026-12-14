@@ -8,19 +8,23 @@ interface ClienteAutocompleteProps {
   clienteNombre: string | null
   onChange: (id: number | null, nombre: string | null) => void
   placeholder?: string
+  /** Para vender; los filtros de historial necesitan también los inactivos. */
+  soloActivos?: boolean
 }
 
 export function ClienteAutocomplete({
   clienteId,
   clienteNombre,
   onChange,
-  placeholder = 'Buscar cliente…'
+  placeholder = 'Buscar cliente…',
+  soloActivos
 }: ClienteAutocompleteProps): JSX.Element {
   const [search, setSearch] = useState('')
   const [open, setOpen] = useState(false)
   const [activo, setActivo] = useState(0)
   const debounced = useDebounce(search, 250)
-  const { data } = useClientes({ search: debounced, page: 1, pageSize: 6 })
+  const estado = soloActivos ? ('activos' as const) : undefined
+  const { data } = useClientes({ search: debounced, page: 1, pageSize: 6, estado })
   // Solo se puede elegir con el teclado cuando los resultados corresponden a lo escrito.
   const opciones = debounced === search ? (data?.data ?? []) : []
 
@@ -102,6 +106,7 @@ export function ClienteAutocomplete({
               >
                 <span className="font-medium">{c.nombre}</span>
                 {c.telefono && <span className="ml-2 text-xs text-slate-500 dark:text-slate-400">{c.telefono}</span>}
+                {!c.activo && <span className="ml-2 text-xs text-slate-500 dark:text-slate-400">Inactivo</span>}
               </button>
             ))
           )}

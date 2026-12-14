@@ -61,7 +61,7 @@ const api = {
     getById: (id: number) => invoke<ClienteDTO>(IPC.clientes.getById, id),
     create: (input: ClienteCreateInput) => invoke<ClienteDTO>(IPC.clientes.create, input),
     update: (id: number, input: ClienteUpdateInput) => invoke<ClienteDTO>(IPC.clientes.update, id, input),
-    remove: (id: number) => invoke<void>(IPC.clientes.remove, id)
+    remove: (id: number) => invoke<{ desactivado: boolean }>(IPC.clientes.remove, id)
   },
   productos: {
     list: (params?: ProductoListParams) => invoke<PaginatedResult<ProductoDTO>>(IPC.productos.list, params),

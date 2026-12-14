@@ -40,9 +40,21 @@ export function useRemoveCliente() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: number) => window.api.clientes.remove(id),
+    onSuccess: ({ desactivado }) => {
+      queryClient.invalidateQueries({ queryKey: ['clientes'] })
+      toast.success(desactivado ? 'Cliente desactivado: queda en «Inactivos»' : 'Cliente eliminado')
+    },
+    onError: (error: Error) => toast.error(error.message)
+  })
+}
+
+export function useReactivarCliente() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => window.api.clientes.update(id, { activo: true }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['clientes'] })
-      toast.success('Cliente eliminado')
+      toast.success('Cliente reactivado')
     },
     onError: (error: Error) => toast.error(error.message)
   })

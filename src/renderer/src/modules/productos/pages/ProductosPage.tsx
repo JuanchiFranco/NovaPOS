@@ -13,6 +13,7 @@ import { Modal } from '../../../shared/components/Modal'
 import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import { Badge } from '../../../shared/components/Badge'
 import { ErrorState } from '../../../shared/components/ErrorState'
+import { BotonFiltro } from '../../../shared/components/BotonFiltro'
 import { useDebounce } from '../../../shared/hooks/useDebounce'
 import { useDescarte } from '../../../shared/hooks/useDescarte'
 import { formatCurrency } from '../../../shared/lib/format'
@@ -30,11 +31,6 @@ const PAGE_SIZE = 10
 
 const ACCION = 'rounded-md p-2 focus-visible:outline-none focus-visible:ring-2 disabled:opacity-40'
 const ACCION_NEUTRA = `${ACCION} text-slate-500 hover:bg-slate-100 focus-visible:ring-primary-400 dark:text-slate-400 dark:hover:bg-slate-800`
-
-const FILTRO =
-  'flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 disabled:cursor-not-allowed disabled:opacity-40'
-const FILTRO_APAGADO =
-  'border-slate-300 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'
 
 export default function ProductosPage(): JSX.Element {
   const [search, setSearch] = useState('')
@@ -229,38 +225,27 @@ export default function ProductosPage(): JSX.Element {
             }}
             className="max-w-md flex-1"
           />
-          <button
-            type="button"
-            aria-pressed={soloBajoStock}
+          <BotonFiltro
+            presionado={soloBajoStock}
+            tono="red"
             disabled={verInactivos}
             onClick={() => {
               setSoloBajoStock((v) => !v)
               setPage(1)
             }}
-            className={`${FILTRO} ${
-              soloBajoStock
-                ? 'border-red-300 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300'
-                : FILTRO_APAGADO
-            }`}
           >
             <AlertTriangle className="h-4 w-4" /> Bajo stock
-          </button>
-          <button
-            type="button"
-            aria-pressed={verInactivos}
+          </BotonFiltro>
+          <BotonFiltro
+            presionado={verInactivos}
             onClick={() => {
               setVerInactivos((v) => !v)
               setSoloBajoStock(false)
               setPage(1)
             }}
-            className={`${FILTRO} ${
-              verInactivos
-                ? 'border-primary-300 bg-primary-50 text-primary-700 dark:border-primary-700 dark:bg-primary-900/30 dark:text-primary-300'
-                : FILTRO_APAGADO
-            }`}
           >
             <Archive className="h-4 w-4" /> Inactivos
-          </button>
+          </BotonFiltro>
         </div>
 
         {error && !data ? (
