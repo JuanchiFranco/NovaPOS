@@ -79,6 +79,33 @@ describe('productos', () => {
     expect((await productos.categorias()).map((c) => c.nombre)).toEqual(['Abarrotes', 'Bebidas'])
   })
 
+  it('busca sin tildes ni orden fijo, y pone primero el código escrito completo', async () => {
+    await nuevo('XQ1', { nombre: 'Café molido de Nariño' })
+    await nuevo('ZZ-XQ', { nombre: 'Azúcar morena' })
+    await nuevo('XQ', { nombre: 'Zanahoria' })
+
+    const buscar = async (search: string) => (await productos.list({ search })).data.map((p) => p.nombre)
+    expect(await buscar('cafe narino')).toEqual(['Café molido de Nariño'])
+    expect(await buscar('NARIÑO café')).toEqual(['Café molido de Nariño'])
+    expect(await buscar('xq')).toEqual(['Zanahoria', 'Azúcar morena', 'Café molido de Nariño'])
+
+    const segunda = await productos.list({ search: 'xq', page: 2, pageSize: 2 })
+    expect(segunda).toMatchObject({ total: 3, data: [{ codigo: 'XQ1' }] })
+  })
+
+  it('borra la descripción que se deja vacía y conserva la que no llega', async () => {
+    const p = await nuevo('DESC', { descripcion: 'Con nota' })
+    expect((await productos.update(p.id, { nombre: 'Otro nombre' })).descripcion).toBe('Con nota')
+    expect((await productos.update(p.id, { descripcion: '' })).descripcion).toBeNull()
+  })
+
+  it('acepta los valores tal como salen del formulario, como texto', async () => {
+    const comoTexto = { precioCompra: '100', precioVenta: '900', precioMayorista: '', stock: '8', stockMinimo: '2' }
+    const p = await nuevo('TXT')
+    const cambiado = await productos.update(p.id, comoTexto as unknown as Parameters<typeof productos.update>[1])
+    expect(cambiado).toMatchObject({ precioVenta: 900, precioMayorista: null, stock: 8 })
+  })
+
   it('no deja activar ni desactivar a quien solo puede editar', async () => {
     const p = await nuevo('PERM')
     await iniciarSesionComo(prisma, ['productos.editar'])

@@ -4,6 +4,7 @@ import type { ConfiguracionDTO } from '@shared/types/dto'
 import type { ConfiguracionUpdateInput } from '@shared/types/requests'
 import { configuracionSchema } from '@shared/schemas/configuracion.schema'
 import type { ConfiguracionRepository } from './configuracion.repository'
+import { camposVaciados } from '../../shared/campos'
 
 const MIME_BY_EXTENSION: Record<string, string> = {
   '.png': 'image/png',
@@ -61,7 +62,8 @@ export class ConfiguracionService {
 
   async update(input: ConfiguracionUpdateInput): Promise<ConfiguracionDTO> {
     const parsed = configuracionSchema.parse(input)
-    const updated = await this.repo.update(parsed)
+    const vaciados = camposVaciados(input, ['eslogan', 'mensajePie', 'nit', 'direccion', 'telefono', 'correo'])
+    const updated = await this.repo.update({ ...parsed, ...vaciados })
     return toDTO(updated)
   }
 

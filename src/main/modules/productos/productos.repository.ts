@@ -1,6 +1,9 @@
 import type { Prisma, PrismaClient } from '@prisma/client'
 import type { ProductoCreateInput, ProductoListParams, ProductoUpdateInput } from '@shared/types/requests'
+import { contienePalabras, normalizarTexto } from '@shared/texto'
 import { registrarAuditoria } from '../auditoria/audit-logger'
+
+const porNombre = new Intl.Collator('es', { sensitivity: 'base', numeric: true })
 
 export class ProductosRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -16,26 +19,27 @@ export class ProductosRepository {
     }
 
     const where: Prisma.ProductoWhereInput = {
-      ...(params.search
-        ? { OR: [{ nombre: { contains: params.search } }, { codigo: { contains: params.search } }] }
-        : {}),
       ...(params.categoriaId ? { categoriaId: params.categoriaId } : {}),
       ...(params.estado ? { activo: params.estado === 'activos' } : {}),
       ...(bajoStockIds ? { id: { in: bajoStockIds } } : {})
     }
 
-    const [data, total] = await this.prisma.$transaction([
-      this.prisma.producto.findMany({
-        where,
-        include: { categoria: true },
-        orderBy: { nombre: 'asc' },
-        skip: (page - 1) * pageSize,
-        take: pageSize
-      }),
-      this.prisma.producto.count({ where })
-    ])
+    // SQLite no ignora las tildes ni ordena en español: se busca y ordena aquí, leyendo solo lo necesario.
+    const busqueda = params.search?.trim()
+    const candidatos = await this.prisma.producto.findMany({ where, select: { id: true, nombre: true, codigo: true } })
+    const hallados = busqueda
+      ? candidatos.filter((p) => contienePalabras(`${p.nombre} ${p.codigo}`, busqueda))
+      : candidatos
+    // El código escrito completo va primero, para que nunca quede fuera de los primeros resultados.
+    const buscado = busqueda ? normalizarTexto(busqueda) : null
+    const esElCodigo = (p: { codigo: string }): number => Number(normalizarTexto(p.codigo) === buscado)
+    hallados.sort((a, b) => esElCodigo(b) - esElCodigo(a) || porNombre.compare(a.nombre, b.nombre))
 
-    return { data, total, page, pageSize }
+    const ids = hallados.slice((page - 1) * pageSize, page * pageSize).map((p) => p.id)
+    const filas = await this.prisma.producto.findMany({ where: { id: { in: ids } }, include: { categoria: true } })
+    const data = filas.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id))
+
+    return { data, total: hallados.length, page, pageSize }
   }
 
   /** Bajo stock requiere comparar dos columnas; se resuelve con SQL crudo por límite de Prisma en SQLite. */
@@ -98,7 +102,7 @@ export class ProductosRepository {
     return producto
   }
 
-  async update(id: number, input: ProductoUpdateInput) {
+  async update(id: number, input: Omit<ProductoUpdateInput, 'descripcion'> & { descripcion?: string | null }) {
     const categoriaId =
       input.categoriaId !== undefined || input.categoriaNombre !== undefined
         ? await this.resolveCategoriaId(input.categoriaId, input.categoriaNombre)

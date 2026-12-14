@@ -52,7 +52,8 @@ export function ProductoForm({
     setFocus,
     formState: { errors, isDirty }
   } = useForm<ProductoFormValues>({
-    resolver: zodResolver(productoSchema),
+    // Se envía lo escrito tal cual: el proceso principal distingue así un campo vaciado de uno que no cambió.
+    resolver: zodResolver(productoSchema, undefined, { raw: true }),
     defaultValues: {
       codigo: initialData?.codigo ?? '',
       nombre: initialData?.nombre ?? '',

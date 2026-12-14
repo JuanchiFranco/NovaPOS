@@ -1,6 +1,7 @@
 import type { Prisma, PrismaClient } from '@prisma/client'
 import type { ReporteComprasParams, ReporteVentasParams } from '@shared/types/requests'
 import { rangoFechas } from '@shared/fechas'
+import { proveedoresQueCoinciden } from '../../shared/filtros'
 
 const detalleVentaInclude = {
   // Se necesitan todas las líneas de la venta (no solo las filtradas) para repartir el descuento global.
@@ -32,10 +33,13 @@ export class ReportesRepository {
     })
   }
 
-  findFacturasCompra(params: ReporteComprasParams) {
+  async findFacturasCompra(params: ReporteComprasParams) {
+    const proveedores = params.proveedorNombre
+      ? await proveedoresQueCoinciden(this.prisma, params.proveedorNombre)
+      : null
     return this.prisma.facturaCompra.findMany({
       where: {
-        ...(params.proveedorNombre ? { proveedorNombre: { contains: params.proveedorNombre } } : {}),
+        ...(proveedores ? { proveedorNombre: { in: proveedores } } : {}),
         ...(params.desde || params.hasta ? { fecha: rangoFechas(params.desde, params.hasta) } : {})
       },
       orderBy: { fecha: 'asc' }

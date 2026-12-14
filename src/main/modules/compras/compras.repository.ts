@@ -2,6 +2,7 @@ import type { Prisma, PrismaClient } from '@prisma/client'
 import { parseFecha, rangoFechas } from '@shared/fechas'
 import type { FacturaCompraListParams } from '@shared/types/requests'
 import { registrarAuditoria } from '../auditoria/audit-logger'
+import { proveedoresQueCoinciden } from '../../shared/filtros'
 
 const facturaCompraInclude = {
   detalle: true
@@ -25,8 +26,11 @@ export class ComprasRepository {
   async findMany(params: FacturaCompraListParams) {
     const page = params.page ?? 1
     const pageSize = params.pageSize ?? 20
+    const proveedores = params.proveedorNombre
+      ? await proveedoresQueCoinciden(this.prisma, params.proveedorNombre)
+      : null
     const where: Prisma.FacturaCompraWhereInput = {
-      ...(params.proveedorNombre ? { proveedorNombre: { contains: params.proveedorNombre } } : {}),
+      ...(proveedores ? { proveedorNombre: { in: proveedores } } : {}),
       ...(params.desde || params.hasta ? { fecha: rangoFechas(params.desde, params.hasta) } : {})
     }
 

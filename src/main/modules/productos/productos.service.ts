@@ -2,6 +2,7 @@ import type { CategoriaDTO, PaginatedResult, ProductoDTO } from '@shared/types/d
 import type { ProductoCreateInput, ProductoListParams, ProductoUpdateInput } from '@shared/types/requests'
 import { productoSchema, productoUpdateSchema } from '@shared/schemas/producto.schema'
 import { ConflictError, NotFoundError, ValidationError } from '../../shared/errors'
+import { camposVaciados } from '../../shared/campos'
 import { tienePermiso } from '@shared/constants/permisos'
 import { getSessionUser } from '../auth/session'
 import type { ProductosRepository } from './productos.repository'
@@ -91,7 +92,11 @@ export class ProductosService {
       }
     }
 
-    const updated = await this.repo.update(id, { ...parsed, activo: input.activo })
+    const updated = await this.repo.update(id, {
+      ...parsed,
+      ...camposVaciados(input, ['descripcion']),
+      activo: input.activo
+    })
     return toProductoDTO(updated)
   }
 

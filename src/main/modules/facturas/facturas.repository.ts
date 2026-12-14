@@ -1,6 +1,7 @@
 import type { Prisma, PrismaClient } from '@prisma/client'
 import { rangoFechas } from '@shared/fechas'
 import type { FacturaListParams } from '@shared/types/requests'
+import { productosFacturadosQueCoinciden } from '../../shared/filtros'
 
 const facturaInclude = {
   cliente: true,
@@ -15,13 +16,14 @@ export class FacturasRepository {
   async findMany(params: FacturaListParams) {
     const page = params.page ?? 1
     const pageSize = params.pageSize ?? 20
+    const productos = params.productoNombre
+      ? await productosFacturadosQueCoinciden(this.prisma, params.productoNombre)
+      : null
     const where: Prisma.FacturaWhereInput = {
       ...(params.clienteId ? { clienteId: params.clienteId } : {}),
       ...(params.numero ? { numero: { contains: params.numero } } : {}),
       ...(params.metodoPago ? { metodoPago: params.metodoPago } : {}),
-      ...(params.productoNombre
-        ? { detalle: { some: { productoNombre: { contains: params.productoNombre } } } }
-        : {}),
+      ...(productos ? { detalle: { some: { productoNombre: { in: productos } } } } : {}),
       ...(params.desde || params.hasta ? { fechaEmision: rangoFechas(params.desde, params.hasta) } : {})
     }
 

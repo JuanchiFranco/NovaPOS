@@ -1,5 +1,4 @@
-import type { PrismaClient } from '@prisma/client'
-import type { ConfiguracionUpdateInput } from '@shared/types/requests'
+import type { Prisma, PrismaClient } from '@prisma/client'
 import { registrarAuditoria } from '../auditoria/audit-logger'
 
 /** Acceso a datos de configuración. Solo existe un registro (id = 1). */
@@ -12,7 +11,7 @@ export class ConfiguracionRepository {
     return this.prisma.configuracion.create({ data: { id: 1 } })
   }
 
-  async update(input: ConfiguracionUpdateInput) {
+  async update(input: Prisma.ConfiguracionCreateInput) {
     const config = await this.prisma.configuracion.upsert({
       where: { id: 1 },
       create: { id: 1, ...input },

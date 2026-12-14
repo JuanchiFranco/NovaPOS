@@ -38,7 +38,8 @@ export default function ConfiguracionPage(): JSX.Element {
     reset,
     formState: { errors, isDirty }
   } = useForm<ConfiguracionFormValues>({
-    resolver: zodResolver(configuracionSchema)
+    // Se envía lo escrito tal cual: el proceso principal distingue así un campo vaciado de uno que no cambió.
+    resolver: zodResolver(configuracionSchema, undefined, { raw: true })
   })
 
   useEffect(() => {
