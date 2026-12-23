@@ -1,5 +1,5 @@
 /**
- * Catálogo de permisos de NovaPOS. Cada rol guarda la lista de permisos que concede
+ * Catálogo de permisos de TramaPOS. Cada rol guarda la lista de permisos que concede
  * (JSON array de claves en la columna `roles.permisos`). El rol "Administrador" siempre
  * tiene todos y no se puede modificar. Se aplican en el main process (ver ipc-handler.ts);
  * la interfaz solo los usa para mostrar u ocultar opciones.

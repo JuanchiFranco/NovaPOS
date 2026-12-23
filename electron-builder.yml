@@ -1,5 +1,7 @@
+# El appId se conserva a propósito (no es visible): el instalador lo usa para reconocer una instalación
+# anterior y actualizarla en lugar de instalar otra aplicación al lado.
 appId: com.juanfranco.novapos
-productName: NovaPOS
+productName: TramaPOS
 directories:
   buildResources: resources
   output: release

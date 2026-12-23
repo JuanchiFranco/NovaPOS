@@ -92,7 +92,7 @@ export function UsuariosTab(): JSX.Element {
       <div className="mb-4 flex items-center justify-between">
         <div>
           <h2 className="font-medium text-slate-800 dark:text-slate-200">Usuarios del sistema</h2>
-          <p className="text-sm text-slate-400">Controla quién puede acceder a NovaPOS y con qué rol.</p>
+          <p className="text-sm text-slate-400">Controla quién puede acceder a TramaPOS y con qué rol.</p>
         </div>
         <Button
           onClick={() => {

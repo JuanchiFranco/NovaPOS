@@ -8,7 +8,7 @@ web
 
 ## Users
 
-NovaPOS es un producto para distintos tipos de pequeños negocios, no para uno en particular. Lo usan en un computador con teclado y ratón:
+TramaPOS es un producto para distintos tipos de pequeños negocios, no para uno en particular. Lo usan en un computador con teclado y ratón:
 
 - **Vendedor:** cobra en el negocio y consulta facturas, productos y clientes.
 - **Administrador (dueño o encargado):** maneja productos, inventario, compras, reportes, usuarios, permisos y copias de seguridad.
@@ -38,13 +38,13 @@ Punto de venta que funciona sin internet, con los datos en el equipo del negocio
 
 ## Brand Commitments
 
-- Nombre del producto: NovaPOS.
+- Nombre del producto: TramaPOS.
 - Ícono: `resources/icon.png`.
 - Dentro de la app se muestra la identidad del negocio que la usa (nombre y logo).
 
 ## Evidence on Hand
 
-- Manual de usuario: `docs/Manual-Usuario-NovaPOS.pdf`.
+- Manual de usuario: `docs/Manual-Usuario-TramaPOS.pdf`.
 - No hay testimonios, cifras de uso ni casos de clientes: no inventarlos.
 
 ## Product Principles

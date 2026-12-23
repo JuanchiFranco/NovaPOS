@@ -4,7 +4,7 @@ import { tmpdir } from 'os'
 import { join, resolve } from 'path'
 import { PrismaClient } from '@prisma/client'
 
-export const carpeta = mkdtempSync(join(tmpdir(), 'novapos-test-'))
+export const carpeta = mkdtempSync(join(tmpdir(), 'tramapos-test-'))
 
 export const rutas = {
   getDatabaseFilePath: (): string => join(carpeta, 'inventario.db'),

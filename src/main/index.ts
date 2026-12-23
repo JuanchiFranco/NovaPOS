@@ -1,11 +1,19 @@
 import { app, shell, BrowserWindow } from 'electron'
-import { join } from 'path'
+import { basename, join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { getPrismaClient, disconnectPrisma } from './database/client'
 import { startAutoBackup, stopAutoBackup, createBackup } from './database/backup.service'
+import { resolverCarpetaDeDatos } from './database/carpeta-datos'
 import { ensureAuthSeed } from './database/seed'
 import { registerAllIpcHandlers } from './ipc/register-ipc'
 import { logger } from './shared/logger'
+
+// El nombre del paquete cambió con la marca: se conservan los datos que la app dejó en la carpeta anterior.
+// Con --user-data-dir (pruebas) y en desarrollo la carpeta la fija quien ejecuta, no se toca.
+if (!is.dev && !app.commandLine.hasSwitch('user-data-dir')) {
+  const actual = basename(app.getPath('userData'))
+  app.setPath('userData', resolverCarpetaDeDatos(app.getPath('appData'), actual))
+}
 
 function createMainWindow(): void {
   const mainWindow = new BrowserWindow({

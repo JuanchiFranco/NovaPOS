@@ -2,7 +2,7 @@ import type { UsuarioDTO } from '@shared/types/dto'
 
 /**
  * Sesión del usuario autenticado, en memoria del proceso main.
- * NovaPOS es una app de escritorio de una sola ventana/usuario a la vez:
+ * TramaPOS es una app de escritorio de una sola ventana/usuario a la vez:
  * no se requiere un token, basta con recordar quién inició sesión para
  * atribuir ventas y registros de auditoría, y para reforzar permisos por rol
  * (ver src/main/shared/ipc-handler.ts, donde se aplican en cada canal IPC).

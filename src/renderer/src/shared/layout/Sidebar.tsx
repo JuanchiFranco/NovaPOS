@@ -38,7 +38,7 @@ function iniciales(nombre: string): string {
 export function Sidebar(): JSX.Element {
   const { data: config } = useConfiguracion()
   const usuario = useSessionStore((s) => s.usuario)
-  const nombreComercial = config?.nombreComercial ?? 'NovaPOS'
+  const nombreComercial = config?.nombreComercial ?? 'TramaPOS'
   const visibleLinks = links.filter((link) => !link.permiso || tienePermiso(usuario?.permisos, link.permiso))
 
   return (

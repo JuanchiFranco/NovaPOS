@@ -1,7 +1,7 @@
 {
-  "name": "novapos-desktop",
+  "name": "tramapos-desktop",
   "version": "1.3.4",
-  "description": "NovaPOS - Aplicación de escritorio para gestión de ventas e inventario (offline)",
+  "description": "TramaPOS - Aplicación de escritorio para gestión de ventas e inventario (offline)",
   "author": "Juan Franco",
   "main": "./out/main/index.js",
   "private": true,
