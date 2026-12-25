@@ -1,6 +1,6 @@
 {
   "name": "tramapos-desktop",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "TramaPOS - Aplicación de escritorio para gestión de ventas e inventario (offline)",
   "author": "Juan Franco",
   "main": "./out/main/index.js",
