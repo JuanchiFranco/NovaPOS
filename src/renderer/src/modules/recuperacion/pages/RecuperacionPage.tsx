@@ -4,6 +4,7 @@ import type { BackupInfo, EstadoBaseDTO } from '@shared/types/dto'
 import { Button } from '../../../shared/components/Button'
 import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import { formatDateTime } from '../../../shared/lib/format'
+import { pedirRevisarNumeracion } from '../../../shared/lib/numeracion'
 
 /** Aparece en lugar del inicio de sesión cuando la base de datos no se puede abrir. */
 export default function RecuperacionPage({ base }: { base: EstadoBaseDTO }): JSX.Element {
@@ -16,7 +17,10 @@ export default function RecuperacionPage({ base }: { base: EstadoBaseDTO }): JSX
     setOcupado(true)
     setError(null)
     try {
-      if (await accion()) return window.location.reload()
+      if (await accion()) {
+        pedirRevisarNumeracion()
+        return window.location.reload()
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo recuperar la información.')
     }
@@ -36,6 +40,7 @@ export default function RecuperacionPage({ base }: { base: EstadoBaseDTO }): JSX
             <p>
               {base.estado === 'falta' ? 'El archivo con los datos no está.' : 'El archivo con los datos está dañado.'} Puedes
               recuperar una copia de seguridad. Lo registrado después de esa copia no estará y habrá que volver a escribirlo.
+              Ten a mano la última factura que entregaste: al entrar habrá que revisar la numeración.
             </p>
             {base.respaldos.length > 0 ? (
               <ul aria-label="Copias de seguridad" className="max-h-64 divide-y divide-slate-200 overflow-y-auto rounded-lg border border-slate-200 dark:divide-slate-700 dark:border-slate-700">

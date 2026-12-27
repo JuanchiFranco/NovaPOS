@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
+import { pedirRevisarNumeracion } from '../../../shared/lib/numeracion'
 
 export function useBackups() {
   return useQuery({ queryKey: ['sistema', 'backups'], queryFn: () => window.api.sistema.listBackups() })
@@ -53,6 +54,7 @@ export function useRestaurarArchivo() {
     mutationFn: () => window.api.copiaExterna.restaurarArchivo(),
     onSuccess: (restaurado) => {
       if (!restaurado) return
+      pedirRevisarNumeracion()
       toast.success('Copia restaurada. Vuelve a iniciar sesión.')
       setTimeout(() => window.location.reload(), 1500)
     },
@@ -64,6 +66,7 @@ export function useRestaurarBackup() {
   return useMutation({
     mutationFn: (fileName: string) => window.api.sistema.restoreBackup(fileName),
     onSuccess: () => {
+      pedirRevisarNumeracion()
       toast.success('Backup restaurado. Vuelve a iniciar sesión.')
       // Recargar descarta los datos en pantalla, que son de la base anterior.
       setTimeout(() => window.location.reload(), 1500)
