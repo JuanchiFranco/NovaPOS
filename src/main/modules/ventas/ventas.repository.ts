@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from '@prisma/client'
+import { numeroDeFactura } from '@shared/factura'
 import { rangoFechas } from '@shared/fechas'
 import type { MetodoPago } from '@shared/types/dto'
 import { ConflictError, NotFoundError } from '../../shared/errors'
@@ -131,7 +132,7 @@ export class VentasRepository {
 
       const config = await tx.configuracion.upsert({ where: { id: 1 }, create: { id: 1 }, update: {} })
       const consecutivo = config.siguienteNumeroFactura
-      const numero = `${config.prefijoFactura}-${String(consecutivo).padStart(6, '0')}`
+      const numero = numeroDeFactura(config.prefijoFactura, consecutivo)
 
       await tx.factura.create({
         data: {

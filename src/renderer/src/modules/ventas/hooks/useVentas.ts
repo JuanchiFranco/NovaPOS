@@ -15,6 +15,8 @@ export function useCreateVenta() {
       // Aquí y no en la página: el carrito ya vendido se vacía aunque se haya cambiado de pantalla.
       useCartStore.getState().clear()
       queryClient.invalidateQueries({ queryKey: ['ventas'] })
+      // La próxima factura cambió: se muestra en Configuración y en el aviso de numeración.
+      queryClient.invalidateQueries({ queryKey: ['configuracion'] })
       queryClient.invalidateQueries({ queryKey: ['productos'] })
       queryClient.invalidateQueries({ queryKey: ['facturas'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })

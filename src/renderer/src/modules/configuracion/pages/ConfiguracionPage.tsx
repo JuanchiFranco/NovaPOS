@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Image as ImageIcon, Save } from 'lucide-react'
+import { numeroDeFactura } from '@shared/factura'
 import { configuracionSchema, type ConfiguracionFormValues } from '@shared/schemas/configuracion.schema'
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { Card } from '../../../shared/components/Card'
@@ -27,11 +28,12 @@ export default function ConfiguracionPage(): JSX.Element {
   const puedeEditarConfig = usePermiso('configuracion.editar')
   const puedeUsuarios = usePermiso('usuarios.gestionar')
   const puedeBackups = usePermiso('sistema.backups')
-  // El aviso de copias externas lleva directo a Sistema.
+  // Los avisos llevan directo a su pestaña.
   const [parametros] = useSearchParams()
   const [tab, setTab] = useState<Tab>(parametros.get('pestana') === 'sistema' ? 'sistema' : 'general')
   useEffect(() => {
-    if (parametros.get('pestana') === 'sistema') setTab('sistema')
+    const pestana = parametros.get('pestana')
+    if (pestana === 'sistema' || pestana === 'general') setTab(pestana)
   }, [parametros])
 
   const { data: config, isLoading, isError, error, refetch } = useConfiguracion()
@@ -42,6 +44,7 @@ export default function ConfiguracionPage(): JSX.Element {
     register,
     handleSubmit,
     reset,
+    watch,
     formState: { errors, isDirty }
   } = useForm<ConfiguracionFormValues>({
     // Se envía lo escrito tal cual: el proceso principal distingue así un campo vaciado de uno que no cambió.
@@ -77,6 +80,14 @@ export default function ConfiguracionPage(): JSX.Element {
       />
     )
   }
+
+  // Cambiar el prefijo empieza otra numeración: se muestra cuál será antes de guardar.
+  const prefijo = String(watch('prefijoFactura') ?? '').trim()
+  const numeroInicial = Number(watch('numeroInicialFactura'))
+  const proxima =
+    prefijo && prefijo !== config.prefijoFactura && numeroInicial >= 1
+      ? `Al guardar empieza otra numeración: la próxima factura será la ${numeroDeFactura(prefijo, numeroInicial)}.`
+      : `Próxima factura a emitir: ${numeroDeFactura(config.prefijoFactura, config.siguienteNumeroFactura)}. Para continuar otra numeración, escribe aquí el número que sigue.`
 
   const onSubmit = (values: ConfiguracionFormValues): void => {
     updateMutation.mutate(values)
@@ -182,7 +193,7 @@ export default function ConfiguracionPage(): JSX.Element {
               <Input
                 label="Número inicial de factura"
                 type="number"
-                hint={`Próxima factura a emitir: #${config.siguienteNumeroFactura}. Para continuar otra numeración, escribe aquí el número que sigue.`}
+                hint={proxima}
                 error={errors.numeroInicialFactura?.message}
                 {...register('numeroInicialFactura')}
               />
