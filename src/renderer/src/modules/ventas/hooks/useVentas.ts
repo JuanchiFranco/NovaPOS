@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
+import { useCartStore } from '../../../shared/store/cart.store'
 import type { VentaCreateInput, VentaListParams } from '@shared/types/requests'
 
 export function useVentas(params: VentaListParams) {
@@ -11,6 +12,8 @@ export function useCreateVenta() {
   return useMutation({
     mutationFn: (input: VentaCreateInput) => window.api.ventas.create(input),
     onSuccess: () => {
+      // Aquí y no en la página: el carrito ya vendido se vacía aunque se haya cambiado de pantalla.
+      useCartStore.getState().clear()
       queryClient.invalidateQueries({ queryKey: ['ventas'] })
       queryClient.invalidateQueries({ queryKey: ['productos'] })
       queryClient.invalidateQueries({ queryKey: ['facturas'] })

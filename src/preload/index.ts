@@ -5,6 +5,8 @@ import type {
   ApiResult,
   AuditoriaDTO,
   BackupInfo,
+  CopiaExternaDTO,
+  EstadoBaseDTO,
   ClienteDTO,
   CategoriaDTO,
   ConfiguracionDTO,
@@ -118,6 +120,18 @@ const api = {
     listBackups: () => invoke<BackupInfo[]>(IPC.sistema.listBackups),
     restoreBackup: (fileName: string) => invoke<boolean>(IPC.sistema.restoreBackup, fileName),
     listarImpresoras: () => invoke<ImpresoraDTO[]>(IPC.sistema.listarImpresoras)
+  },
+  copiaExterna: {
+    estado: () => invoke<CopiaExternaDTO>(IPC.copiaExterna.estado),
+    /** null si se cerró la ventana sin elegir. */
+    elegirCarpeta: () => invoke<CopiaExternaDTO | null>(IPC.copiaExterna.elegirCarpeta),
+    /** false si se cerró la ventana sin elegir. */
+    restaurarArchivo: () => invoke<boolean>(IPC.copiaExterna.restaurarArchivo)
+  },
+  recuperacion: {
+    estado: () => invoke<EstadoBaseDTO>(IPC.recuperacion.estado),
+    restaurar: (fileName: string) => invoke<boolean>(IPC.recuperacion.restaurar, fileName),
+    restaurarArchivo: () => invoke<boolean>(IPC.recuperacion.restaurarArchivo)
   },
   auth: {
     login: (input: LoginInput) => invoke<UsuarioDTO>(IPC.auth.login, input),

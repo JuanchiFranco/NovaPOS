@@ -256,6 +256,24 @@ export interface AuditoriaDTO {
   createdAt: string
 }
 
+/** Copia de los respaldos fuera del equipo (memoria USB u otra carpeta). */
+export interface CopiaExternaDTO {
+  carpeta: string | null
+  ultimaCopia: string | null
+  /** Motivo por el que falló el último intento, si falló. */
+  error: string | null
+  /** La carpeta está en la misma unidad que TramaPOS: si se daña el equipo, se pierde también. */
+  mismaUnidad: boolean
+  /** No hay copia externa reciente. */
+  pendiente: boolean
+}
+
+/** Resultado de abrir la base de datos al iniciar. */
+export interface EstadoBaseDTO {
+  estado: 'lista' | 'danada' | 'falta' | 'error'
+  respaldos: BackupInfo[]
+}
+
 export interface BackupInfo {
   fileName: string
   createdAt: string

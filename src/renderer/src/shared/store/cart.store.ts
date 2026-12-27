@@ -19,7 +19,11 @@ function precioSegunTipo(item: { precioDetal: number; precioMayorista: number | 
   return tipo === 'MAYORISTA' && item.precioMayorista != null ? item.precioMayorista : item.precioDetal
 }
 
+/** Cada carrito lleva una clave propia, para que confirmarlo dos veces no registre dos ventas. */
+const nuevaClave = (): string => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+
 interface CartState {
+  claveVenta: string
   clienteId: number | null
   clienteNombre: string | null
   tipoPrecio: TipoPrecio
@@ -37,6 +41,7 @@ interface CartState {
 }
 
 export const useCartStore = create<CartState>((set) => ({
+  claveVenta: nuevaClave(),
   clienteId: null,
   clienteNombre: null,
   tipoPrecio: 'DETAL',
@@ -103,6 +108,7 @@ export const useCartStore = create<CartState>((set) => ({
       items: state.items.map((i) => (i.productoId === productoId ? { ...i, descuento: Math.max(0, descuento) } : i))
     })),
   removeItem: (productoId) => set((state) => ({ items: state.items.filter((i) => i.productoId !== productoId) })),
-  clear: () => set({ clienteId: null, clienteNombre: null, tipoPrecio: 'DETAL', items: [] }),
-  cargarCarrito: (clienteId, clienteNombre, items) => set({ clienteId, clienteNombre, tipoPrecio: 'DETAL', items })
+  clear: () => set({ claveVenta: nuevaClave(), clienteId: null, clienteNombre: null, tipoPrecio: 'DETAL', items: [] }),
+  cargarCarrito: (clienteId, clienteNombre, items) =>
+    set({ claveVenta: nuevaClave(), clienteId, clienteNombre, tipoPrecio: 'DETAL', items })
 }))

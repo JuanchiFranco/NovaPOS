@@ -9,6 +9,7 @@ export const carpeta = mkdtempSync(join(tmpdir(), 'tramapos-test-'))
 export const rutas = {
   getDatabaseFilePath: (): string => join(carpeta, 'inventario.db'),
   getBackupsDir: (): string => join(carpeta, 'backups'),
+  getCopiaExternaPath: (): string => join(carpeta, 'copia-externa.json'),
   getInitSqlPath: (): string => resolve('prisma/init.sql')
 }
 

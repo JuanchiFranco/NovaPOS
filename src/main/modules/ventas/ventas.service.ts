@@ -52,7 +52,12 @@ export function calcularIvaIncluido(total: number, porcentajeIva: number): numbe
   return redondear(total - total / (1 + porcentajeIva / 100))
 }
 
+/** Ventas recientes que se recuerdan para reconocer un envío repetido. */
+const MAX_CLAVES = 50
+
 export class VentasService {
+  private readonly recientes = new Map<string, Promise<VentaDTO>>()
+
   constructor(private readonly repo: VentasRepository) {}
 
   async list(params: VentaListParams): Promise<PaginatedResult<VentaDTO>> {
@@ -66,7 +71,23 @@ export class VentasService {
     return toDTO(venta)
   }
 
-  async create(input: VentaCreateInput): Promise<VentaDTO> {
+  /** Un mismo carrito enviado dos veces (doble clic) devuelve la venta ya registrada en vez de crear otra. */
+  create(input: VentaCreateInput): Promise<VentaDTO> {
+    const clave = input.claveVenta
+    if (!clave) return this.registrar(input)
+
+    const previa = this.recientes.get(clave)
+    if (previa) return previa
+
+    const venta = this.registrar(input)
+    this.recientes.set(clave, venta)
+    // Si falló no se guardó nada: se debe poder reintentar.
+    venta.catch(() => this.recientes.delete(clave))
+    if (this.recientes.size > MAX_CLAVES) this.recientes.delete(this.recientes.keys().next().value as string)
+    return venta
+  }
+
+  private async registrar(input: VentaCreateInput): Promise<VentaDTO> {
     const parsed = ventaSchema.parse(input)
 
     const tieneDescuento = parsed.descuentoGlobal > 0 || parsed.items.some((i) => i.descuento > 0)

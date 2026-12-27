@@ -57,4 +57,22 @@ describe('configuración', () => {
       nombreComercial: 'Tienda'
     })
   })
+
+  it('el número inicial fija la próxima factura y nunca repite uno emitido', async () => {
+    const guardar = (numeroInicialFactura: number) => configuracion.update({ ...base, numeroInicialFactura })
+    expect((await guardar(500)).siguienteNumeroFactura).toBe(500)
+    // Un error de digitación se puede corregir mientras el número no se haya usado.
+    expect((await guardar(300)).siguienteNumeroFactura).toBe(300)
+
+    const venta = await prisma.venta.create({ data: { subtotal: 1, iva: 0, total: 1, metodoPago: 'EFECTIVO' } })
+    await prisma.factura.create({
+      data: { numero: 'FAC-000300', consecutivo: 300, ventaId: venta.id, subtotal: 1, descuento: 0, iva: 0, total: 1, metodoPago: 'EFECTIVO' }
+    })
+    await prisma.configuracion.update({ where: { id: 1 }, data: { siguienteNumeroFactura: 301 } })
+
+    // Guardar otros datos sin tocar el número no cambia la numeración.
+    expect((await guardar(300)).siguienteNumeroFactura).toBe(301)
+    await expect(guardar(200)).rejects.toThrow('mayor que 300')
+    expect((await guardar(1000)).siguienteNumeroFactura).toBe(1000)
+  })
 })
