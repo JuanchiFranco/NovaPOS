@@ -9,6 +9,7 @@ import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import { formatDateTime } from '../../../shared/lib/format'
 import { usePermiso } from '../../../shared/hooks/usePermiso'
 import { useConfiguracion } from '../hooks/useConfiguracion'
+import { CopiaExternaCard } from './CopiaExternaCard'
 import { useBackups, useCrearBackup, useImpresoras, useRestaurarBackup, useSetImpresora } from '../hooks/useSistema'
 
 function formatBytes(bytes: number): string {
@@ -120,6 +121,8 @@ export function SistemaTab(): JSX.Element {
           emptyDescription="Se generará uno automáticamente la próxima vez que abras la app."
         />
       </Card>
+
+      <CopiaExternaCard />
 
       {puedeConfigurar && <ImpresoraCard />}
 

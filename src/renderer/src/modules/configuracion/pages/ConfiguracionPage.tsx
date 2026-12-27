@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Image as ImageIcon, Save } from 'lucide-react'
@@ -26,7 +27,12 @@ export default function ConfiguracionPage(): JSX.Element {
   const puedeEditarConfig = usePermiso('configuracion.editar')
   const puedeUsuarios = usePermiso('usuarios.gestionar')
   const puedeBackups = usePermiso('sistema.backups')
-  const [tab, setTab] = useState<Tab>('general')
+  // El aviso de copias externas lleva directo a Sistema.
+  const [parametros] = useSearchParams()
+  const [tab, setTab] = useState<Tab>(parametros.get('pestana') === 'sistema' ? 'sistema' : 'general')
+  useEffect(() => {
+    if (parametros.get('pestana') === 'sistema') setTab('sistema')
+  }, [parametros])
 
   const { data: config, isLoading, isError, error, refetch } = useConfiguracion()
   const updateMutation = useUpdateConfiguracion()
@@ -176,7 +182,7 @@ export default function ConfiguracionPage(): JSX.Element {
               <Input
                 label="Número inicial de factura"
                 type="number"
-                hint={`Próxima factura a emitir: #${config.siguienteNumeroFactura}`}
+                hint={`Próxima factura a emitir: #${config.siguienteNumeroFactura}. Para continuar otra numeración, escribe aquí el número que sigue.`}
                 error={errors.numeroInicialFactura?.message}
                 {...register('numeroInicialFactura')}
               />

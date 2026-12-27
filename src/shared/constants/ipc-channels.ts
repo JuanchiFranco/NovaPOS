@@ -63,6 +63,16 @@ export const IPC = {
     listBackups: 'sistema:listBackups',
     listarImpresoras: 'sistema:listarImpresoras'
   },
+  copiaExterna: {
+    estado: 'copiaExterna:estado',
+    elegirCarpeta: 'copiaExterna:elegirCarpeta',
+    restaurarArchivo: 'copiaExterna:restaurarArchivo'
+  },
+  recuperacion: {
+    estado: 'recuperacion:estado',
+    restaurar: 'recuperacion:restaurar',
+    restaurarArchivo: 'recuperacion:restaurarArchivo'
+  },
   auth: {
     login: 'auth:login',
     logout: 'auth:logout',

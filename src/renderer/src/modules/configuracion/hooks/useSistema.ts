@@ -15,7 +15,46 @@ export function useCrearBackup() {
     mutationFn: () => window.api.sistema.backupNow(),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sistema', 'backups'] })
+      queryClient.invalidateQueries({ queryKey: ['sistema', 'copiaExterna'] })
       toast.success('Backup creado correctamente')
+    },
+    onError: (error: Error) => toast.error(error.message)
+  })
+}
+
+/** `retry: false`: en la demo web no existe y la tarjeta simplemente no se muestra. */
+export function useCopiaExterna(activa = true) {
+  return useQuery({
+    queryKey: ['sistema', 'copiaExterna'],
+    queryFn: () => window.api.copiaExterna.estado(),
+    enabled: activa,
+    retry: false,
+    refetchInterval: 1000 * 60 * 10
+  })
+}
+
+export function useElegirCarpetaExterna() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => window.api.copiaExterna.elegirCarpeta(),
+    onSuccess: (copia) => {
+      if (!copia) return
+      queryClient.setQueryData(['sistema', 'copiaExterna'], copia)
+      queryClient.invalidateQueries({ queryKey: ['sistema', 'backups'] })
+      if (copia.error) toast.error(copia.error)
+      else toast.success('Copia guardada en la carpeta elegida')
+    },
+    onError: (error: Error) => toast.error(error.message)
+  })
+}
+
+export function useRestaurarArchivo() {
+  return useMutation({
+    mutationFn: () => window.api.copiaExterna.restaurarArchivo(),
+    onSuccess: (restaurado) => {
+      if (!restaurado) return
+      toast.success('Copia restaurada. Vuelve a iniciar sesión.')
+      setTimeout(() => window.location.reload(), 1500)
     },
     onError: (error: Error) => toast.error(error.message)
   })

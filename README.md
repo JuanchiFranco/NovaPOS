@@ -33,7 +33,7 @@ pnpm build:linux   # genera AppImage para Linux
 ```bash
 pnpm prisma:studio   # explorador visual de la base de datos
 pnpm prisma:migrate  # crear una nueva migración si modificas prisma/schema.prisma
-pnpm test            # pruebas de fechas, reportes y copias de seguridad
+pnpm test            # pruebas de ventas, reportes, permisos, copias de seguridad y recuperación
 pnpm typecheck       # verificación de tipos de todo el proyecto
 pnpm lint            # ESLint
 ```
@@ -70,7 +70,7 @@ Cada módulo de negocio sigue **Repository Pattern + Service Layer**: el reposit
 - **Ventas**: carrito con selección de cliente, búsqueda de productos, cantidades, descuentos por línea y globales, cálculo automático de subtotal/IVA/descuento/total, métodos de pago (efectivo, tarjeta, transferencia, mixto). Al confirmar, actualiza el inventario y genera la factura en una única transacción de base de datos.
 - **Facturas**: numeración consecutiva configurable, código QR y código de barras, vista previa, exportación a PDF, impresión vía diálogo del sistema, historial con filtros (fecha, cliente, número, producto, método de pago) y "duplicar venta".
 - **Configuración**: datos del negocio, logo, % de IVA, moneda, prefijo y numeración de facturas.
-- **Backups automáticos** de la base de datos SQLite (al iniciar y cada 6 horas) con posibilidad de restaurar desde el main process.
+- **Backups automáticos** de la base de datos SQLite (al iniciar y cada 6 horas), con copia opcional en una memoria USB u otra carpeta. Si la base se daña, la app ofrece recuperar una copia antes de iniciar sesión.
 
 ## Qué agrega la fase 2
 

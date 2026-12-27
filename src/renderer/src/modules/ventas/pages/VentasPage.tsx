@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import toast from 'react-hot-toast'
 import { CheckCircle2, Download, Printer, ShoppingCart } from 'lucide-react'
 import type { FacturaDTO, MetodoPago } from '@shared/types/dto'
@@ -21,6 +21,7 @@ import { useCreateVenta } from '../hooks/useVentas'
 export default function VentasPage(): JSX.Element {
   const cart = useCartStore()
   const createVenta = useCreateVenta()
+  const guardando = useRef(false)
   const { data: config } = useConfiguracion()
 
   const [descuentoGlobal, setDescuentoGlobal] = useState(0)
@@ -69,7 +70,6 @@ export default function VentasPage(): JSX.Element {
   } as const
 
   const resetFormulario = (): void => {
-    cart.clear()
     setDescuentoGlobal(0)
     setMetodoPago('EFECTIVO')
     setMontoEfectivo(0)
@@ -78,15 +78,17 @@ export default function VentasPage(): JSX.Element {
   }
 
   const handleConfirmar = (): void => {
-    if (cart.items.length === 0) {
-      toast.error('Agrega al menos un producto a la venta')
-      return
-    }
+    // El segundo clic de un doble clic puede llegar antes de que la pantalla se actualice: se lee el
+    // carrito vigente, no el que se dibujó, y se ignora mientras la venta se guarda.
+    const { claveVenta, clienteId, items } = useCartStore.getState()
+    if (guardando.current || items.length === 0) return
+    guardando.current = true
 
     createVenta.mutate(
       {
-        clienteId: cart.clienteId,
-        items: cart.items.map((i) => ({
+        claveVenta,
+        clienteId,
+        items: items.map((i) => ({
           productoId: i.productoId,
           cantidad: i.cantidad,
           precioUnitario: i.precioUnitario,
@@ -99,6 +101,9 @@ export default function VentasPage(): JSX.Element {
         montoTransferencia: metodoPago === 'MIXTO' ? montoTransferencia : undefined
       },
       {
+        onSettled: () => {
+          guardando.current = false
+        },
         onSuccess: async (venta) => {
           resetFormulario()
           try {

@@ -18,7 +18,7 @@ export const configuracionSchema = z.object({
   moneda: z.string().trim().min(1).max(10),
   simboloMoneda: z.string().trim().min(1).max(5),
   prefijoFactura: z.string().trim().min(1).max(15),
-  numeroInicialFactura: z.coerce.number().int().min(1)
+  numeroInicialFactura: z.coerce.number().int().min(1).max(999_999_999, 'El número es demasiado grande')
 })
 
 export type ConfiguracionFormValues = z.infer<typeof configuracionSchema>

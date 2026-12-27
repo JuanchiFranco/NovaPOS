@@ -56,6 +56,8 @@ export interface ItemVentaInput {
 }
 
 export interface VentaCreateInput {
+  /** Identifica el carrito: si llega dos veces, se registra una sola venta. */
+  claveVenta?: string
   clienteId?: number | null
   items: ItemVentaInput[]
   descuentoGlobal?: number

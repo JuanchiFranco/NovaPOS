@@ -27,3 +27,11 @@ export function getInitSqlPath(): string {
   }
   return join(process.resourcesPath, 'prisma', 'init.sql')
 }
+
+/** Carpeta elegida para la copia externa. Fuera de la base: debe sobrevivir a que esta se dañe o se restaure. */
+export function getCopiaExternaPath(): string {
+  if (is.dev) {
+    return join(process.cwd(), 'prisma', 'backups', 'copia-externa.json')
+  }
+  return join(app.getPath('userData'), 'copia-externa.json')
+}

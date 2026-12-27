@@ -1,11 +1,12 @@
 import Database from 'better-sqlite3'
 import { copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, unlinkSync } from 'fs'
-import { join, basename } from 'path'
+import { dirname, join, basename } from 'path'
 import type { BackupInfo } from '@shared/types/dto'
 import { getBackupsDir, getDatabaseFilePath } from './paths'
 import { getPrismaClient } from './client'
 import { ensureDatabaseSchema } from './migrate'
 import { ensureAuthSeed } from './seed'
+import { copiarAfuera } from './copia-externa'
 import { AppError } from '../shared/errors'
 import { logger } from '../shared/logger'
 
@@ -24,8 +25,9 @@ function timestamp(): string {
  * a través de Prisma para no abrir una segunda librería SQLite sobre la base en uso.
  *
  * @param conservar respaldo que la limpieza de antiguos no debe borrar.
+ * @param esperarCopia false para no demorar el arranque con una memoria USB lenta.
  */
-export async function createBackup(conservar?: string): Promise<BackupInfo> {
+export async function createBackup(conservar?: string, esperarCopia = true): Promise<BackupInfo> {
   const dbPath = getDatabaseFilePath()
   const backupsDir = getBackupsDir()
   mkdirSync(backupsDir, { recursive: true })
@@ -45,6 +47,8 @@ export async function createBackup(conservar?: string): Promise<BackupInfo> {
   pruneOldBackups(backupsDir, conservar)
 
   logger.info('Backup creado', { fileName })
+  const copia = copiarAfuera(destPath)
+  if (esperarCopia) await copia
   const stats = statSync(destPath)
   return { fileName, createdAt: stats.mtime.toISOString(), sizeBytes: stats.size }
 }
@@ -113,6 +117,55 @@ export async function restoreBackup(fileName: string): Promise<void> {
   ensureDatabaseSchema()
   await ensureAuthSeed(getPrismaClient())
   logger.info('Base de datos restaurada desde backup', { fileName: nombre })
+}
+
+/** Guarda en la carpeta de respaldos un archivo traído de afuera, si es un respaldo válido, y devuelve su nombre. */
+export function importarRespaldo(ruta: string): string {
+  const nombre = `importado-${timestamp()}.db`
+  const destino = join(getBackupsDir(), nombre)
+  mkdirSync(getBackupsDir(), { recursive: true })
+  copyFileSync(ruta, destino)
+  try {
+    validarBackup(destino)
+  } catch (error) {
+    rmSync(destino, { force: true })
+    throw error
+  }
+  return nombre
+}
+
+/**
+ * Pone un respaldo en lugar de una base que no abre. A diferencia de `restoreBackup`, no puede respaldar
+ * antes el estado actual: conserva los archivos dañados con otro nombre, por si se pueden rescatar.
+ */
+export function reemplazarBaseDanada(fileName: string): void {
+  const backupPath = join(getBackupsDir(), basename(fileName))
+  if (!existsSync(backupPath)) throw new AppError('El archivo de respaldo indicado no existe.')
+  validarBackup(backupPath)
+
+  const dbPath = getDatabaseFilePath()
+  mkdirSync(dirname(dbPath), { recursive: true })
+  const temporal = `${dbPath}.restaurando`
+  copyFileSync(backupPath, temporal)
+
+  const apartados: [string, string][] = []
+  try {
+    const marca = timestamp()
+    for (const sufijo of ['', '-wal', '-shm']) {
+      const actual = `${dbPath}${sufijo}`
+      if (!existsSync(actual)) continue
+      const apartado = join(dirname(dbPath), `danada-${marca}.db${sufijo}`)
+      renameSync(actual, apartado)
+      apartados.push([actual, apartado])
+    }
+    renameSync(temporal, dbPath)
+  } catch (error) {
+    apartados.reverse().forEach(([actual, apartado]) => renameSync(apartado, actual))
+    rmSync(temporal, { force: true })
+    logger.error('No se pudo reemplazar la base dañada', error)
+    throw new AppError('No se pudo reemplazar la información. Cierra las demás ventanas de TramaPOS e inténtalo de nuevo.')
+  }
+  logger.info('Base dañada reemplazada por un respaldo', { fileName })
 }
 
 export function startAutoBackup(): void {
